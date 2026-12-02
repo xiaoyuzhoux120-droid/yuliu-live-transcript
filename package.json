@@ -15,7 +15,7 @@
     "test": "vitest run && node --test tests/*.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:browser": "node tests/browser-smoke.mjs && node tests/browser/transcript-regression.cjs --fast && node tests/ux/workspace-ux.e2e.mjs && node tests/e2e/cloud-transcription.mjs && node tests/e2e/browser-recognition.mjs",
+    "test:browser": "node tests/browser-smoke.mjs && node tests/browser/transcript-regression.cjs --fast && node tests/ux/workspace-ux.e2e.mjs && node tests/e2e/cloud-transcription.mjs && node tests/e2e/browser-recognition.mjs && node tests/e2e/local-asr.mjs",
     "bench": "node bench/render-bench.mjs",
     "bench:segmentation": "node scripts/bench/segmentation.mjs",
     "bench:ai": "node tests/bench-ai-cost.mjs",
@@ -25,6 +25,7 @@
   "dependencies": {
     "@base-ui/react": "^1.7.0",
     "@hookform/resolvers": "^5.7.1",
+    "@huggingface/transformers": "4.3.2",
     "@shadcn/react": "^0.3.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

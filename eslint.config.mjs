@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "dist/**",
     "work/**",
+    // Third-party runtime for the local speech model, hosted verbatim (see its README).
+    "public/vendor/**",
     "build/**",
     "next-env.d.ts",
   ]),

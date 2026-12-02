@@ -1,10 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readExecutionProfile } from "./execution-profile.mjs";
+import { vendorLocalAsr } from "./vendor-local-asr.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 if (!["dev", "build"].includes(command)) throw new Error("Expected dev or build.");
 const managedLinux = readExecutionProfile() === "managed-linux";
+// Local speech model runtime is copied from node_modules, not committed (see the script).
+vendorLocalAsr();
 
 if (managedLinux && command === "build") {
   const result = spawnSync("bash", [

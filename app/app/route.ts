@@ -9,7 +9,10 @@ export const dynamic = "force-dynamic";
 // to the local machine (Ollama). The page itself has no inline scripts.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  // 'wasm-unsafe-eval' lets the local speech model (onnxruntime-web) compile WebAssembly;
+  // it does not allow eval() of JavaScript. Workers must come from this site.
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "media-src 'self' blob:",

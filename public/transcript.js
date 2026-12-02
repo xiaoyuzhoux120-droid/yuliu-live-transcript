@@ -117,13 +117,66 @@ const translator = new AI.Translator({
 const summarizer = new AI.Summarizer({ meter: usageMeter, timeoutMs: TUNING.summaryTimeoutMs });
 
 const speechConfig = {
-  mode: "auto",
+  mode: "auto", // auto | browser | cloud | local（浏览器内模型）| localserver（本机 whisper.cpp 等）
   provider: "openai",
   model: "gpt-transcribe",
   key: "",
   glossary: "",
   failed: false,
+  localModel: "onnx-community/whisper-base",
+  localHost: "https://huggingface.co/",
+  serverUrl: "http://127.0.0.1:8080/v1/audio/transcriptions",
+  serverModel: "",
 };
+
+// 本地识别（public/local-asr.js）。localModelsCached 由模型管理面板维护：已完整下载的模型 id。
+const LocalASR = window.YuliuLocalASR || null;
+const localEngine = LocalASR?.supportsLocalModel() ? new LocalASR.BrowserModelEngine() : null;
+const localModelsCached = new Set();
+// 当前分段识别实际用的引擎：cloud | local | localserver（recognitionMode 为 "cloud" 时有效）
+let segmentEngine = "cloud";
+
+function isLocalMode(mode) {
+  return mode === "local" || mode === "localserver";
+}
+
+function engineName(engine) {
+  if (engine === "local") return `${t("本地模型", "Local model")} ${LocalASR?.findModel(speechConfig.localModel)?.name || ""}`.trim();
+  if (engine === "localserver") return t("本机语音服务", "Local speech server");
+  if (engine === "browser") return t("浏览器语音", "Browser speech");
+  return speechProviders[speechConfig.provider].name;
+}
+
+/**
+ * 决定这次录音用哪个识别引擎；返回 { engine } 或 { problem }（需要用户去设置）。
+ * 自动模式：麦克风 + 浏览器支持 → 浏览器识别；否则优先已下载的本地模型，再退回云端。
+ */
+function resolveSpeechEngine(mode = speechConfig.mode, source = audioSource()) {
+  const shared = usesSharedAudio(source);
+  if (mode === "browser") {
+    if (shared) return { problem: t("浏览器实时识别只能听麦克风；共享会议/系统音频请选“本地模型”或“云端精准识别”", "Browser recognition only hears the microphone. For shared meeting/system audio choose a local model or cloud transcription.") };
+    if (!supportsNativeRecognition()) return { problem: t("此浏览器不支持浏览器实时识别，请选择本地模型或云端精准识别", "This browser has no live recognition. Choose a local model or cloud transcription.") };
+    return { engine: "browser" };
+  }
+  if (!supportsCloudRecording()) return { problem: t("当前浏览器无法录音，请改用最新版 Chrome、Edge 或 Safari", "This browser cannot record audio. Use the latest Chrome, Edge, or Safari.") };
+  if (mode === "local") {
+    if (!localEngine) return { problem: t("此浏览器不支持本地模型（需要 Web Worker、WebAssembly 与 Cache Storage）", "This browser cannot run local models (needs Web Workers, WebAssembly and Cache Storage).") };
+    if (!localModelsCached.has(speechConfig.localModel)) return { problem: t("请先在下方“本地模型”里下载所选模型", "Download the selected model under “Local models” first.") };
+    return { engine: "local" };
+  }
+  if (mode === "localserver") {
+    const problem = LocalASR?.checkLocalServerUrl(speechConfig.serverUrl);
+    return problem ? { problem } : { engine: "localserver" };
+  }
+  if (mode === "cloud") return speechConfig.key ? { engine: "cloud" } : { problem: t("云端精准识别需要填写 OpenAI 或 Groq API Key", "Cloud transcription needs an OpenAI or Groq API key.") };
+  // auto
+  if (!shared && supportsNativeRecognition()) return { engine: "browser" };
+  if (localEngine && localModelsCached.has(speechConfig.localModel)) return { engine: "local" };
+  if (speechConfig.key) return { engine: "cloud" };
+  return { problem: shared
+    ? t("共享会议/系统音频需要识别引擎：下载一个本地模型（免费、离线），或填写云端 API Key", "Shared audio needs a recognizer: download a local model (free, offline) or enter a cloud API key.")
+    : t("当前浏览器需要识别引擎：下载一个本地模型（免费、离线），或填写云端 API Key", "This browser needs a recognizer: download a local model (free, offline) or enter a cloud API key.") };
+}
 
 const providers = {
   deepseek: {
@@ -234,7 +287,11 @@ function applyUiLanguage() {
   $("#targetLang").options[1].text = t("中文", "Chinese");
   $("#targetLang").options[2].text = t("不翻译", "Off");
   setText(".auto", "AI 自动纠错与标点", "AI punctuation and cleanup");
-  setText(".micbar label", "麦克风", "Microphone");
+  setText("label[for=micDevice]", "麦克风", "Microphone");
+  setText("label[for=audioSource]", "音频来源", "Audio source");
+  const sourceOptions = $("#audioSource")?.options;
+  if (sourceOptions) [["麦克风", "Microphone"], ["会议 / 系统音频", "Meeting / system audio"], ["系统音频 + 麦克风", "System audio + mic"]].forEach((pair, index) => { if (sourceOptions[index]) sourceOptions[index].text = t(...pair); });
+  updateAudioSource();
   setText("#testMicBtn", "测试 3 秒", "Test 3 sec");
   if (!$("#micResult").classList.contains("ok") && !$("#micResult").classList.contains("warn")) setText("#micResult", "等待测试", "Not tested");
   setText(".speakerbar-label", "说话人区分", "Speakers");
@@ -270,6 +327,8 @@ function applyUiLanguage() {
   $("#speechMode").options[0].text = t("自动选择", "Auto");
   $("#speechMode").options[1].text = t("浏览器实时识别", "Browser live recognition");
   $("#speechMode").options[2].text = t("云端精准识别", "Cloud transcription");
+  if ($("#speechMode").options[3]) $("#speechMode").options[3].text = t("本地模型（免费·离线）", "Local model (free, offline)");
+  if ($("#speechMode").options[4]) $("#speechMode").options[4].text = t("本机语音服务（whisper.cpp 等）", "Local speech server (whisper.cpp…)");
   const notes = document.querySelectorAll(".provider-note");
   if (notes[0]) notes[0].textContent = t("ChatGPT 登录只用于账号验证，不包含 OpenAI API 额度。云端识别会在说话停顿处自动断句后更新字幕。", "ChatGPT sign-in verifies your account; it does not include OpenAI API credits. Cloud captions update at natural pauses.");
   // Label by the input they belong to: index-based lookup broke whenever a field was added above.
@@ -333,6 +392,99 @@ async function refreshMicrophones() {
     $("#micDevice").innerHTML = `<option value="">${t("系统默认麦克风", "System default microphone")}</option>` + devices.map((device, index) => `<option value="${escapeHtml(device.deviceId)}">${escapeHtml(device.label || `${t("麦克风", "Microphone")} ${index + 1}`)}</option>`).join("");
     if (devices.some((device) => device.deviceId === previous)) $("#micDevice").value = previous;
   } catch { /* device labels may require permission */ }
+}
+
+// ---------------------------------------------------------------------------
+// 音频来源：麦克风 / 会议·系统音频（getDisplayMedia）/ 两者混合。
+// 系统音频只能交给“分段”识别（云端或本地模型），浏览器内置识别只听麦克风。
+// ---------------------------------------------------------------------------
+let captureParts = { streams: [], context: null };
+
+function audioSource() {
+  return $("#audioSource")?.value || "mic";
+}
+
+function usesSharedAudio(source = audioSource()) {
+  return source === "system" || source === "mix";
+}
+
+function updateAudioSource() {
+  const source = audioSource();
+  const hint = $("#systemAudioHint");
+  if ($("#micDevice")) $("#micDevice").disabled = source === "system";
+  if (!hint) return;
+  hint.hidden = !usesSharedAudio(source);
+  hint.textContent = t(
+    "在弹出的窗口里选“标签页”并勾选“共享标签页音频”（网页版会议最稳）。Windows / ChromeOS 选“整个屏幕”可勾选“共享系统音频”；macOS 只能共享标签页音频，桌面会议软件请用 BlackHole 等虚拟声卡并在上方选它作为麦克风。画面不会上传，可配合“本地模型”完全离线识别。",
+    "In the picker choose a Tab and enable “Share tab audio” (web meetings work best). On Windows/ChromeOS, “Entire screen” offers “Share system audio”; on macOS only tab audio is available — for desktop meeting apps use a virtual device such as BlackHole and pick it as the microphone. Video is never uploaded; combine with a local model to stay fully offline.",
+  );
+}
+
+/** 停止本次采集涉及的所有音轨（麦克风、共享流、混音输出），每条只停一次 */
+function releaseCapture() {
+  const tracks = new Set();
+  captureParts.streams.forEach((stream) => stream.getTracks().forEach((track) => tracks.add(track)));
+  tracks.forEach((track) => {
+    track.removeEventListener("ended", handleTrackEnded);
+    track.stop();
+  });
+  captureParts.context?.close().catch(() => {});
+  captureParts = { streams: [], context: null };
+}
+
+async function captureSharedAudio() {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error(t("此浏览器不支持共享音频，请使用桌面版 Chrome 或 Edge", "This browser cannot share audio. Use desktop Chrome or Edge."));
+  }
+  // video 必须请求（规范要求），但尽量压低帧率和分辨率；只取音轨送去识别
+  const display = await navigator.mediaDevices.getDisplayMedia({
+    video: { frameRate: 1, width: { max: 640 }, height: { max: 360 } },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
+    systemAudio: "include",
+    selfBrowserSurface: "exclude",
+    surfaceSwitching: "include",
+    preferCurrentTab: false,
+  });
+  captureParts.streams.push(display);
+  if (!display.getAudioTracks().length) {
+    releaseCapture();
+    throw new Error(t("没有共享到声音：请重新选择，并勾选“共享标签页音频 / 系统音频”", "No audio was shared. Pick again and enable “Share tab audio / system audio”."));
+  }
+  return display;
+}
+
+/** 按“音频来源”取得要送去识别的音频流；所有底层音轨结束（如点了“停止共享”）都会停止录音 */
+async function acquireAudio() {
+  releaseCapture();
+  const source = audioSource();
+  try {
+    let result;
+    if (source === "mic") {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints() });
+      captureParts.streams.push(mic);
+      result = mic;
+    } else if (source === "system") {
+      result = new MediaStream((await captureSharedAudio()).getAudioTracks());
+    } else {
+      const display = await captureSharedAudio();
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints() });
+      captureParts.streams.push(mic);
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      const context = new AudioContextClass();
+      captureParts.context = context;
+      const destination = context.createMediaStreamDestination();
+      context.createMediaStreamSource(new MediaStream(display.getAudioTracks())).connect(destination);
+      context.createMediaStreamSource(mic).connect(destination);
+      result = destination.stream;
+    }
+    const sourceStreams = [...captureParts.streams];
+    if (!captureParts.streams.includes(result)) captureParts.streams.push(result);
+    sourceStreams.forEach((stream) => stream.getTracks().forEach((track) => track.addEventListener("ended", handleTrackEnded)));
+    return result;
+  } catch (error) {
+    releaseCapture();
+    throw error;
+  }
 }
 
 function startAudioMeter(stream) {
@@ -404,7 +556,7 @@ async function testMicrophone() {
   $("#micResult").textContent = t("请正常说话", "Speak normally");
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints() });
+    stream = await acquireAudio();
     await refreshMicrophones();
     startAudioMeter(stream);
     const chunks = [];
@@ -428,9 +580,9 @@ async function testMicrophone() {
     $("#micResult").textContent = detectedSound ? t("检测到声音，可点击回放", "Audio detected — play it back") : t("未检测到声音，请更换麦克风", "No audio detected — choose another microphone");
   } catch (error) {
     $("#micResult").className = "mic-result warn";
-    $("#micResult").textContent = error?.name === "NotAllowedError" ? t("麦克风权限被拒绝", "Microphone permission denied") : t("无法打开麦克风", "Could not open microphone");
+    $("#micResult").textContent = error?.name === "NotAllowedError" ? t("权限被拒绝或已取消共享", "Permission denied or sharing cancelled") : (error?.message || t("无法打开麦克风", "Could not open microphone"));
   } finally {
-    stream?.getTracks().forEach((track) => track.stop());
+    releaseCapture();
     stopAudioMeter();
     $("#testMicBtn").disabled = false;
     $("#testMicBtn").textContent = t("测试 3 秒", "Test 3 sec");
@@ -724,6 +876,24 @@ async function requestTranscription(blob, prompt) {
   return typeof data.text === "string" ? data.text : "";
 }
 
+// 本地引擎的错误统一包装成 TranscriptionError：单段失败跳过，连续失败才停止。
+async function recognizeSegment(blob, prompt) {
+  if (segmentEngine === "cloud") return requestTranscription(blob, prompt);
+  let pcm;
+  try {
+    pcm = await LocalASR.decodeToPcm(blob);
+  } catch {
+    throw new TranscriptionError(t("这一段音频无法解码，已跳过", "Could not decode this segment; skipped"));
+  }
+  const language = LocalASR.whisperLanguage($("#sourceLang").value);
+  try {
+    if (segmentEngine === "local") return await localEngine.transcribe(pcm, { language });
+    return await LocalASR.transcribeWithLocalServer(pcm, { url: speechConfig.serverUrl, model: speechConfig.serverModel, language, timeoutMs: TUNING.transcribeTimeoutMs });
+  } catch (error) {
+    throw new TranscriptionError(error?.message || t("本地识别出错", "Local recognition failed"), { retriable: Boolean(error?.retriable) });
+  }
+}
+
 // Runs serially on transcriptionQueue. A transient failure (timeout, 429, 5xx)
 // is retried with backoff, then that segment is skipped and recording goes on;
 // only auth/config errors or repeated failures stop cloud transcription.
@@ -736,7 +906,7 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
     let text = "";
     for (let attempt = 0; ; attempt += 1) {
       try {
-        text = await requestTranscription(blob, prompt);
+        text = await recognizeSegment(blob, prompt);
         break;
       } catch (error) {
         if (error.retriable && attempt < TUNING.transcribeRetries && !speechConfig.failed) {
@@ -750,7 +920,7 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
     cloudFailureStreak = 0;
     text = String(text || "").trim();
     // 静音段常被 Whisper 类模型“幻听”成“谢谢观看”等套话，丢弃
-    if (text && !Speech.isLikelyHallucination(text)) addLine(text, "", speaker, capturedAt, "cloud"); // translation continues in the background
+    if (text && !Speech.isLikelyHallucination(text)) addLine(text, "", speaker, capturedAt, segmentEngine); // translation continues in the background
   } catch (error) {
     cloudFailureStreak += 1;
     const fatal = !(error instanceof TranscriptionError) || error.fatal || cloudFailureStreak >= TUNING.maxCloudFailures;
@@ -768,7 +938,7 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
 function failCloudTranscription(message) {
   if (speechConfig.failed) return;
   speechConfig.failed = true;
-  toast(t("云端识别失败，请检查 API Key 与模型", "Cloud transcription failed. Check the API key and model."));
+  toast(segmentEngine === "cloud" ? t("云端识别失败，请检查 API Key 与模型", "Cloud transcription failed. Check the API key and model.") : t("本地识别连续失败，已停止录音", "Local recognition kept failing; recording stopped."));
   // Stop outside the queue task (stopRecording waits for the queue), then show the reason.
   window.setTimeout(async () => {
     await stopRecording();
@@ -872,7 +1042,7 @@ async function toggleRecord() {
 
 function handleTrackEnded() {
   if (!recording) return;
-  toast(t("麦克风已断开，录音已停止", "Microphone disconnected; recording stopped."));
+  toast(usesSharedAudio() ? t("共享已停止或音频源断开，录音已停止", "Sharing stopped or audio source disconnected; recording stopped.") : t("麦克风已断开，录音已停止", "Microphone disconnected; recording stopped."));
   stopRecording();
 }
 
@@ -884,29 +1054,37 @@ async function startRecording() {
   }
 
   speechConfig.mode = $("#speechMode").value;
-  const useNative = speechConfig.mode === "browser" || (speechConfig.mode === "auto" && supportsNativeRecognition());
-  if (speechConfig.mode === "browser" && !supportsNativeRecognition()) {
-    showSpeechSetup(t("此浏览器不支持浏览器实时识别，请选择云端精准识别", "This browser does not support live recognition. Choose cloud transcription."));
-    return;
-  }
-  if (!useNative && (!supportsCloudRecording() || !speechConfig.key)) {
-    showSpeechSetup(!supportsCloudRecording() ? t("当前浏览器无法录音，请改用最新版 Chrome、Edge 或 Safari", "This browser cannot record audio. Use the latest Chrome, Edge, or Safari.") : t("当前浏览器需要云端识别，请填写 OpenAI 或 Groq API Key", "Cloud transcription is required here. Enter an OpenAI or Groq API key."));
+  const { engine, problem } = resolveSpeechEngine();
+  if (problem) {
+    showSpeechSetup(problem);
     return;
   }
 
+  // 本地模型：已下载但还没载入内存时先载入（几秒），期间不开麦，避免丢掉开头的话
+  if (engine === "local" && !(localEngine.ready && localEngine.modelId === speechConfig.localModel)) {
+    $("#statusText").textContent = t("正在载入本地模型…", "Loading local model…");
+    $("#statusSub").textContent = t("首次载入需要几秒，之后无需联网", "First load takes a few seconds; no network needed afterwards");
+    try {
+      await localEngine.load(speechConfig.localModel, { host: speechConfig.localHost });
+    } catch (error) {
+      $("#statusText").textContent = t("本地模型载入失败", "Local model failed to load");
+      showSpeechSetup(error?.message || t("本地模型载入失败", "Local model failed to load"));
+      return;
+    }
+  }
+
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints() });
+    const stream = await acquireAudio();
     mediaStream = stream;
-    stream.getAudioTracks().forEach((track) => track.addEventListener("ended", handleTrackEnded));
     await refreshMicrophones();
     startAudioMeter(stream);
-    if (useNative) {
+    if (engine === "browser") {
       recognition = setupNativeRecognition();
       if (!recognition) {
-        stream.getTracks().forEach((track) => track.stop());
+        releaseCapture();
         stopAudioMeter();
         mediaStream = null;
-        showSpeechSetup(t("浏览器实时识别不可用，请切换到云端精准识别", "Browser recognition is unavailable. Switch to cloud transcription."));
+        showSpeechSetup(t("浏览器实时识别不可用，请切换到本地模型或云端精准识别", "Browser recognition is unavailable. Switch to a local model or cloud transcription."));
         return;
       }
       recognitionMode = "browser";
@@ -914,17 +1092,19 @@ async function startRecording() {
       recognition.start();
     } else {
       speechConfig.failed = false;
-      recognitionMode = "cloud";
-      startSession(`${speechProviders[speechConfig.provider].name} ${t("识别中，按说话停顿自动断句", "transcribing, segments at natural pauses")}`);
+      segmentEngine = engine;
+      recognitionMode = "cloud"; // 分段录音流水线（云端与本地共用）
+      const where = engine === "cloud" ? "" : t("，音频不离开本机", ", audio stays on this device");
+      startSession(`${engineName(engine)} ${t("识别中，按说话停顿自动断句", "transcribing, segments at natural pauses")}${where}`);
       if (analyser) startVad();
       startCloudSegment();
     }
     scheduleSoundCheck();
   } catch (error) {
     stopAudioMeter();
-    mediaStream?.getTracks().forEach((track) => track.stop());
+    releaseCapture();
     mediaStream = null;
-    toast(error?.name === "NotAllowedError" ? t("请在浏览器设置中允许麦克风权限", "Allow microphone access in browser settings") : t("无法打开麦克风，请检查系统权限", "Could not open the microphone. Check system permission."));
+    toast(error?.name === "NotAllowedError" ? t("权限被拒绝或已取消共享", "Permission denied or sharing cancelled") : (error?.message || t("无法打开麦克风，请检查系统权限", "Could not open the microphone. Check system permission.")));
   }
 }
 
@@ -986,10 +1166,7 @@ async function finishRecording() {
   }
   await transcriptionQueue;
   if (recognition === endingRecognition) recognition = null;
-  mediaStream?.getTracks().forEach((track) => {
-    track.removeEventListener("ended", handleTrackEnded);
-    track.stop();
-  });
+  releaseCapture(); // 也会停掉 mediaStream 的音轨
   stopAudioMeter();
   mediaStream = null;
   mediaRecorder = null;
@@ -1139,28 +1316,39 @@ function updateSpeechSupport(message = "") {
   const nativeSupported = supportsNativeRecognition();
   const selectedMode = $("#speechMode").value;
   const support = $("#speechSupport");
-  const cloudFieldsDisabled = selectedMode === "browser";
+  const cloudFieldsDisabled = selectedMode !== "cloud" && selectedMode !== "auto";
   $("#speechProvider").disabled = cloudFieldsDisabled;
   $("#speechModel").disabled = cloudFieldsDisabled;
   $("#speechKey").disabled = cloudFieldsDisabled;
+  if ($("#localPanel")) $("#localPanel").hidden = !(selectedMode === "local" || selectedMode === "auto");
+  if ($("#serverPanel")) $("#serverPanel").hidden = selectedMode !== "localserver";
 
   support.className = "speech-support";
   if (message) {
     support.textContent = message;
     support.classList.add("warn");
+  } else if (selectedMode === "local") {
+    support.textContent = t("本地模型在浏览器里运行：免费、离线，音频不离开本机。首次需下载模型，之后断网也能用；有 WebGPU 时更快。", "Local models run in your browser: free and offline, audio never leaves this device. Download once; WebGPU makes it faster.");
+  } else if (selectedMode === "localserver") {
+    support.textContent = t("把音频发给本机运行的 whisper.cpp / speaches 等服务（OpenAI 兼容 /v1/audio/transcriptions），适合想用 GPU 跑大模型的电脑。服务需允许本站跨域访问。", "Sends audio to a speech server on this computer (whisper.cpp, speaches… OpenAI-compatible /v1/audio/transcriptions). Good for running large models on your GPU. The server must allow CORS from this site.");
+  } else if (selectedMode === "cloud") {
+    support.textContent = t("将使用云端语音识别，在说话停顿处断句（通常 1–3 秒出字幕），静音片段不会上传。需要付费 API Key。", "Cloud transcription segments at pauses (captions usually in 1–3 s); silent audio is not uploaded. Needs a paid API key.");
   } else if (nativeSupported) {
-    support.textContent = selectedMode === "cloud" ? t("将使用云端语音识别，在说话停顿处断句（通常 1–3 秒出字幕），静音片段不会上传。", "Cloud transcription segments at pauses (captions usually in 1–3 s); silent audio is not uploaded.") : t("当前浏览器支持实时识别；自动模式会优先使用浏览器能力。", "This browser supports live recognition; Auto will prefer it.");
+    support.textContent = t("自动模式：用麦克风时优先浏览器实时识别；共享会议/系统音频时优先已下载的本地模型，其次云端。", "Auto: the microphone uses browser recognition; shared meeting/system audio uses a downloaded local model first, then cloud.");
   } else {
-    support.textContent = t("当前浏览器不支持内置实时识别。请选择云端精准识别并填写 API Key。", "Built-in live recognition is unavailable. Choose cloud transcription and enter an API key.");
+    support.textContent = t("当前浏览器不支持内置实时识别。可下载一个本地模型（免费、离线），或选择云端精准识别并填写 API Key。", "Built-in live recognition is unavailable. Download a local model (free, offline) or choose cloud transcription with an API key.");
     support.classList.add("warn");
   }
 }
 
 function showSpeechSetup(message) {
   $("#modal").classList.add("open");
-  if (!supportsNativeRecognition()) $("#speechMode").value = "cloud";
+  const mode = $("#speechMode").value;
+  if (mode === "browser" && (!supportsNativeRecognition() || usesSharedAudio())) $("#speechMode").value = localEngine ? "local" : "cloud";
   updateSpeechSupport(message);
-  window.setTimeout(() => $("#speechKey").focus(), 50);
+  window.YuliuLocalModelsUI?.refresh();
+  const focus = $("#speechMode").value === "cloud" ? "#speechKey" : "#speechMode";
+  window.setTimeout(() => $(focus)?.focus(), 50);
   toast(message);
 }
 
@@ -1187,8 +1375,9 @@ function checkTextEndpoint(value) {
 let settingsSaved = false;
 
 function speechServiceName() {
-  const needsCloud = speechConfig.mode === "cloud" || (speechConfig.mode === "auto" && !supportsNativeRecognition());
-  return needsCloud ? speechProviders[speechConfig.provider].name : t("浏览器语音", "Browser speech");
+  const { engine } = resolveSpeechEngine();
+  if (engine) return engineName(engine);
+  return isLocalMode(speechConfig.mode) ? engineName(speechConfig.mode) : speechProviders[speechConfig.provider].name;
 }
 
 // One source of truth for the header badge; applyUiLanguage() used to reset it to "Model settings".
@@ -1205,6 +1394,10 @@ function saveSettings() {
     provider: $("#speechProvider").value,
     model: $("#speechModel").value.trim(),
     key: $("#speechKey").value.trim(),
+    localModel: $("#localModel")?.value || speechConfig.localModel,
+    localHost: $("#localHost")?.value || speechConfig.localHost,
+    serverUrl: $("#serverUrl")?.value.trim() || speechConfig.serverUrl,
+    serverModel: $("#serverModel")?.value.trim() || "",
   };
   const nextText = {
     key: $("#apiKey").value.trim(),
@@ -1217,9 +1410,15 @@ function saveSettings() {
   };
 
   // Validate everything before applying, so a rejected endpoint never receives the key.
-  if (!nextSpeech.model) return toast(t("请填写语音模型名称", "Enter a speech model name"));
-  const needsCloud = nextSpeech.mode === "cloud" || (nextSpeech.mode === "auto" && !supportsNativeRecognition());
-  if (needsCloud && !nextSpeech.key) return toast(t("当前识别方式需要语音 API Key", "This recognition mode requires a speech API key"));
+  if (nextSpeech.mode === "cloud" && !nextSpeech.model) return toast(t("请填写语音模型名称", "Enter a speech model name"));
+  const hasLocal = Boolean(localEngine) && localModelsCached.has(nextSpeech.localModel);
+  const needsCloud = nextSpeech.mode === "cloud" || (nextSpeech.mode === "auto" && !supportsNativeRecognition() && !hasLocal);
+  if (needsCloud && !nextSpeech.key) return toast(nextSpeech.mode === "auto" ? t("请下载一个本地模型，或填写云端语音 API Key", "Download a local model or enter a cloud speech API key") : t("当前识别方式需要语音 API Key", "This recognition mode requires a speech API key"));
+  if (nextSpeech.mode === "local" && !hasLocal) return toast(t("请先下载所选的本地模型", "Download the selected local model first"));
+  if (nextSpeech.mode === "localserver") {
+    const serverProblem = LocalASR?.checkLocalServerUrl(nextSpeech.serverUrl);
+    if (serverProblem) return toast(serverProblem);
+  }
   if (!nextText.endpoint || !nextText.model) return toast(t("请填写文本模型接口和名称", "Enter the text model endpoint and name"));
   const endpointProblem = checkTextEndpoint(nextText.endpoint);
   if (endpointProblem) return toast(endpointProblem);
@@ -1233,7 +1432,7 @@ function saveSettings() {
   const speechName = speechServiceName();
   updateProviderBadge();
   $("#modal").classList.remove("open");
-  $("#statusSub").textContent = needsCloud ? t(`${speechName} 已就绪，点击开始录音`, `${speechName} is ready. Start recording.`) : t("浏览器实时识别已就绪", "Browser live recognition is ready");
+  $("#statusSub").textContent = t(`${speechName} 已就绪，点击开始录音`, `${speechName} is ready. Start recording.`);
   toast(t("设置已保存，可以开始录音", "Settings saved. You can start recording."));
 }
 
@@ -1912,14 +2111,15 @@ $("#addSpeaker").onclick = () => {
 };
 document.querySelectorAll(".provider-card").forEach((button) => { button.onclick = () => chooseProvider(button.dataset.provider); });
 $("#speechProvider").onchange = (event) => chooseSpeechProvider(event.target.value);
-$("#speechMode").onchange = () => updateSpeechSupport();
+$("#speechMode").onchange = () => { updateSpeechSupport(); window.YuliuLocalModelsUI?.refresh(); };
+if ($("#audioSource")) $("#audioSource").onchange = updateAudioSource;
 chooseProvider("deepseek");
 chooseSpeechProvider("openai");
 updateSpeechSupport();
 applyUiLanguage();
 refreshMicrophones();
 if (navigator.mediaDevices) navigator.mediaDevices.ondevicechange = refreshMicrophones;
-$("#settingsBtn").onclick = () => { updateSpeechSupport(); $("#modal").classList.add("open"); };
+$("#settingsBtn").onclick = () => { updateSpeechSupport(); window.YuliuLocalModelsUI?.refresh(); $("#modal").classList.add("open"); };
 $("#cancelBtn").onclick = () => $("#modal").classList.remove("open");
 $("#modal").onclick = (event) => { if (event.target.id === "modal") event.currentTarget.classList.remove("open"); };
 $("#saveBtn").onclick = saveSettings;
@@ -1927,7 +2127,7 @@ $("#copyBtn").onclick = () => exportTranscript("copy");
 $("#historyBtn").onclick = openHistory;
 
 if (!supportsNativeRecognition()) {
-  $("#statusSub").textContent = t("当前浏览器需在模型设置中配置云端语音识别", "Configure cloud speech recognition in Model settings");
+  $("#statusSub").textContent = t("当前浏览器需在模型设置中下载本地模型或配置云端语音识别", "Download a local model or configure cloud speech in Model settings");
 }
 
 if (document.modelContext?.registerTool) {
