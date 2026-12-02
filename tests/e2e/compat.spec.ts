@@ -2,14 +2,19 @@ import { expect, FAKE_KEY, stopSegmentAfter, test } from "./fixtures";
 
 // Chromium-only container: emulate the API surface of other engines.
 
-test("Firefox-like: no Web Speech API → guides the user to cloud mode", async ({ page, externalRequests }) => {
+test("Firefox-like: no Web Speech API → offers a local model or cloud mode", async ({ page, externalRequests }) => {
   void externalRequests;
   await page.addInitScript(() => { delete (window as any).webkitSpeechRecognition; delete (window as any).SpeechRecognition; });
   await page.goto("/app");
   await expect(page.locator("#statusSub")).toContainText("云端语音识别");
+  await expect(page.locator("#statusSub")).toContainText("本地模型");
   await page.locator("#recordBtn").click();
   await expect(page.locator("#modal")).toHaveClass(/open/);
-  await expect(page.locator("#speechMode")).toHaveValue("cloud");
+  // Auto mode stays selected and shows both ways out: download a free local model, or enter a cloud key.
+  await expect(page.locator("#speechMode")).toHaveValue("auto");
+  await expect(page.locator("#localPanel")).toBeVisible();
+  await expect(page.locator("#speechSupport")).toContainText("本地模型");
+  await expect(page.locator("#speechKey")).toBeEnabled();
 });
 
 test("Safari-like: only audio/mp4 is recordable → uploads .m4a", async ({ page, externalRequests }) => {
