@@ -90,7 +90,64 @@ const usageMeter = new AI.UsageMeter();
 let lastModelErrorToast = 0;
 
 function textModelConfig() {
-  return { ...config, target: $("#targetLang").value, summaryLanguage: "auto" };
+  return { ...config, target: translationOn() ? $("#targetLang").value : "off", summaryLanguage: "auto" };
+}
+
+// ---------------------------------------------------------------------------
+// 翻译开关：用户自己决定要不要实时翻译。关闭时不发任何翻译请求；
+// 翻译模型连续失败（Key 错误、服务没启动、断网）会自动关掉开关，只提示一次。
+// ---------------------------------------------------------------------------
+let lastTargetLang = "en";
+let translationFailures = 0;
+
+function translationOn() {
+  const toggle = $("#translateToggle");
+  return (toggle ? toggle.checked : true) && $("#targetLang").value !== "off";
+}
+
+function syncTranslateToggle() {
+  const toggle = $("#translateToggle");
+  if (!toggle) return;
+  if ($("#targetLang").value === "off") toggle.checked = false;
+  $("#targetLang").disabled = !toggle.checked;
+}
+
+function setTranslation(on, { save = true } = {}) {
+  const toggle = $("#translateToggle");
+  if (!toggle) return;
+  toggle.checked = on;
+  if (on && $("#targetLang").value === "off") $("#targetLang").value = lastTargetLang;
+  translationFailures = 0;
+  syncTranslateToggle();
+  if (save) writePref("yuliu:translate", on ? "1" : "0");
+}
+
+function onTranslateToggle() {
+  const on = $("#translateToggle").checked;
+  setTranslation(on);
+  if (!on) {
+    translator.pending.length = 0; // 丢掉还没发出的翻译请求
+    toast(t("已关闭翻译，只记录原文", "Translation off; recording the original only"));
+    return;
+  }
+  if (!AI.canUseTextModel(config)) {
+    toast(t("翻译需要文本模型：请在“模型设置”里连接 DeepSeek 等服务，或用本机 Ollama（免费）", "Translation needs a text model: connect one in Model settings, or use a local Ollama (free)"));
+    $("#modal").classList.add("open");
+    return;
+  }
+  toast(t("已开启翻译", "Translation on"));
+}
+
+function reportTranslationError(error) {
+  translationFailures += 1;
+  const auth = error?.status === 401 || error?.status === 403;
+  if (!translationOn()) return;
+  if (!auth && translationFailures < 2) return reportModelError(error); // 偶发一次：照常提示，不关开关
+  setTranslation(false, { save: false });
+  translator.pending.length = 0;
+  toast(auth
+    ? t("翻译模型 API Key 无效，已自动关闭翻译，原文照常记录。改好设置后可在上方重新打开", "Text model key rejected; translation turned off and the original keeps recording. Fix settings, then turn it back on above.")
+    : t("翻译模型连不上，已自动关闭翻译，原文照常记录。检查设置后可在上方重新打开", "Translation model unreachable; translation turned off and the original keeps recording. Check settings, then turn it back on above."));
 }
 
 function reportModelError(error) {
@@ -109,10 +166,11 @@ const translator = new AI.Translator({
     // Re-translations after an edit are queued as { text, line }; drop them if the text changed again.
     const line = item.line || item;
     if (!lines.includes(line) || (item.line && line.text !== item.text)) return; // reset or edited meanwhile
+    translationFailures = 0;
     line.translation = translation;
     updateLineElement(line);
   },
-  onError: reportModelError,
+  onError: reportTranslationError,
 });
 const summarizer = new AI.Summarizer({ meter: usageMeter, timeoutMs: TUNING.summaryTimeoutMs });
 
@@ -279,9 +337,10 @@ function applyUiLanguage() {
     setText("#statusText", lines.length ? "转写已完成" : "准备就绪", lines.length ? "Transcription complete" : "Ready");
     setText("#statusSub", lines.length ? `共记录 ${lines.length} 段内容` : (supportsNativeRecognition() ? "点击开始，允许麦克风访问" : "当前浏览器需配置云端语音识别"), lines.length ? `${lines.length} segments captured` : (supportsNativeRecognition() ? "Press start and allow microphone access" : "Cloud speech recognition is required in this browser"));
   }
-  $("#sourceLang").options[0].text = t("中文", "Chinese");
-  $("#sourceLang").options[1].text = "English";
-  if ($("#sourceLang").options[2]) $("#sourceLang").options[2].text = t("中英混合", "Mixed zh/en");
+  $("#sourceLang").options[0].text = t("自动识别（中英混合）", "Auto-detect (zh/en mixed)");
+  $("#sourceLang").options[1].text = t("中文", "Chinese");
+  $("#sourceLang").options[2].text = "English";
+  setText("#translateToggleLabel", "翻译", "Translate");
   setText("label[for=glossary]", "专业术语表（可选）", "Glossary (optional)");
   $("#targetLang").options[0].text = "English";
   $("#targetLang").options[1].text = t("中文", "Chinese");
@@ -900,6 +959,8 @@ async function recognizeSegment(blob, prompt) {
 async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
   if (speechConfig.failed || blob.size < 900) return;
   $("#recorder").classList.add("transcribing");
+  // 分段识别要等一句说完才出字：先放一个占位，让用户知道这句正在识别
+  setInterim(t("…识别中", "…transcribing"));
   // 术语表 + 上一段尾部作为识别 prompt，提升专有名词与中英混说的一致性
   const prompt = Speech.buildTranscriptionPrompt({ glossary, previousText: recentTranscriptText() });
   try {
@@ -932,6 +993,7 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
     }
   } finally {
     $("#recorder").classList.remove("transcribing");
+    setInterim("");
   }
 }
 
@@ -1269,7 +1331,7 @@ function runDemo() {
   isDemoSession = true;
   recognitionMode = "demo";
   startSession(t("演示字幕生成中", "Generating demo captions"));
-  const samples = $("#sourceLang").value.startsWith("zh") ? [
+  const samples = !$("#sourceLang").value.startsWith("en") ? [
     ["我们今天主要确认一下新版本的发布计划。", "Today, we mainly need to confirm the release plan for the new version.", 1],
     ["实时字幕已经可以正常工作，中英文切换也比较流畅。", "Live captions are working, and switching between Chinese and English feels smooth.", 2],
     ["下一步由产品团队整理测试反馈，周五之前完成。", "Next, the product team will consolidate testing feedback by Friday.", 1],
@@ -1787,7 +1849,7 @@ function snapshotSession() {
     updatedAt: Date.now(),
     scene,
     sourceLang: $("#sourceLang").value,
-    targetLang: $("#targetLang").value,
+    targetLang: translationOn() ? $("#targetLang").value : "off",
     speakerNames,
     speakerCount,
     duration: currentElapsedSeconds(),
@@ -1846,7 +1908,11 @@ function loadSession(id) {
   scene = session.scene || "meeting";
   $("#sceneSelect").value = scene;
   if (session.sourceLang) $("#sourceLang").value = session.sourceLang;
-  if (session.targetLang) $("#targetLang").value = session.targetLang;
+  if (session.targetLang) {
+    if (session.targetLang !== "off") lastTargetLang = session.targetLang;
+    setTranslation(session.targetLang !== "off", { save: false });
+    if (session.targetLang !== "off") $("#targetLang").value = session.targetLang;
+  }
   speakerNames = session.speakerNames || {};
   lines = (session.lines || []).map((line, index) => ({ ...line, id: String(line.id || `h${index}`), at: line.at ?? secondsFromStamp(line.time) }));
   elapsedOffset = (session.duration || 0) * 1000;
@@ -2113,6 +2179,14 @@ document.querySelectorAll(".provider-card").forEach((button) => { button.onclick
 $("#speechProvider").onchange = (event) => chooseSpeechProvider(event.target.value);
 $("#speechMode").onchange = () => { updateSpeechSupport(); window.YuliuLocalModelsUI?.refresh(); };
 if ($("#audioSource")) $("#audioSource").onchange = updateAudioSource;
+if ($("#translateToggle")) {
+  $("#translateToggle").onchange = onTranslateToggle;
+  $("#targetLang").addEventListener("change", () => {
+    if ($("#targetLang").value !== "off") lastTargetLang = $("#targetLang").value;
+    syncTranslateToggle();
+  });
+  setTranslation(readPref("yuliu:translate", "1") === "1", { save: false });
+}
 chooseProvider("deepseek");
 chooseSpeechProvider("openai");
 updateSpeechSupport();

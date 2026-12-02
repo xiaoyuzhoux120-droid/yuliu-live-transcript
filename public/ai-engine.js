@@ -11,8 +11,8 @@
     economy: {
       id: "economy",
       label: "省钱模式",
-      translateBatch: true, // 合并多句为一次请求：从第一句进入队列起最多等待 6 秒
-      batchDelayMs: 6000,
+      translateBatch: true, // 合并多句为一次请求：从第一句进入队列起最多等待 2.5 秒（原 6 秒，试用反馈译文太慢）
+      batchDelayMs: 2500,
       batchMaxItems: 6,
       batchMaxChars: 900,
       contextLines: 2, // 翻译时附带的上文句数

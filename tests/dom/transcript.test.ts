@@ -157,7 +157,7 @@ describe("cloud recognition (mocked /api/transcribe)", () => {
     expect((init.headers as Record<string, string>)["x-transcription-api-key"]).toBe(FAKE_KEY);
     const form = init.body as FormData;
     expect(form.get("provider")).toBe("openai");
-    expect(form.get("language")).toBe("zh");
+    expect(form.get("language")).toBe("auto"); // 默认“自动识别（中英混合）”
     expect([...form.values()].some((v) => String(v).includes(FAKE_KEY))).toBe(false);
     expect(ws.recorders).toHaveLength(2); // next segment started immediately
   });
@@ -240,6 +240,21 @@ describe("translation & summary model calls (mocked)", () => {
     // 5xx is retried twice with back-off before giving up
     await vi.waitFor(() => expect(ws.$("#toast")?.textContent).toContain("已保留原始转写"), { timeout: 6000 });
     expect(ws.lines()[0]).toMatchObject({ text: "你好", translation: "" });
+  });
+
+  it("turns translation off after repeated failures and stops calling the model", async () => {
+    const ws = loadWorkspace({ fetch: async () => new Response("nope", { status: 401 }) });
+    ws.setValue("#apiKey", FAKE_KEY);
+    ws.setValue("#aiMode", "quality");
+    ws.click("#saveBtn");
+    await ws.run(`addLine('你好', '', 1, '00:00')`);
+    await vi.waitFor(() => expect(ws.$("#toast")?.textContent).toContain("已自动关闭翻译"));
+    expect((ws.$("#translateToggle") as HTMLInputElement).checked).toBe(false);
+    const calls = ws.fetchMock.mock.calls.length;
+    await ws.run(`addLine('第二句', '', 1, '00:01')`);
+    await ws.flush();
+    expect(ws.fetchMock.mock.calls.length).toBe(calls);
+    expect(ws.lines()[1]).toMatchObject({ text: "第二句", translation: "" });
   });
 
   it("generates a summary after recording stops", async () => {

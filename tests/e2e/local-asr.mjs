@@ -169,7 +169,8 @@ useMockWorker = true;
   await page.waitForFunction(() => !document.querySelector("#recorder").classList.contains("recording"), null, { timeout: 15000 });
   const words = await page.$$eval("#transcript .line:not(.interim) .words", (nodes) => nodes.map((n) => n.textContent));
   assert.ok(words.length >= 1, "至少识别出一段");
-  assert.ok(words.every((w) => /^本地识别 zh \d+\.\d秒 whisper-base/.test(w)), `字幕来自本地模型且语言为 zh：${words.join(" | ")}`);
+  // 默认“自动识别（中英混合）”：不给 Whisper 指定语言（null），由模型逐段自动判断
+  assert.ok(words.every((w) => /^本地识别 null \d+\.\d秒 whisper-base/.test(w)), `字幕来自本地模型且语言自动检测：${words.join(" | ")}`);
   const segSeconds = words.map((w) => Number(w.match(/(\d+\.\d)秒/)[1]));
   assert.ok(segSeconds.every((s) => s > 0.5 && s < 10), "解码出的 PCM 长度合理（16 kHz）");
 
@@ -193,6 +194,7 @@ useMockWorker = true;
     calls.push({ wav: body.includes(Buffer.from("WAVE")), language: /name="language"\r\n\r\nzh/.test(body.toString("latin1")) });
     return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ text: "本机服务的结果" }) });
   });
+  await page.selectOption("#sourceLang", "zh-CN"); // 手动指定语言时要把 language 传给本机服务
   await page.click("#settingsBtn");
   await page.selectOption("#speechMode", "localserver");
   assert.equal(await page.isVisible("#serverPanel"), true);

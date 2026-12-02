@@ -20,9 +20,9 @@
 
   const VAD_DEFAULTS = {
     minSegmentMs: 1800, // 至少积累这么长才允许在停顿处切段，避免碎片化
-    maxSegmentMs: 12000, // 无停顿时的硬上限，保证字幕不会无限延迟
-    silenceMs: 550, // 连续静音达到该时长视为一句话结束
-    softMaxMs: 5000, // 片段超过该时长后，更短的停顿也允许切段（尽快出字幕）
+    maxSegmentMs: 9000, // 无停顿时的硬上限，保证字幕不会无限延迟（原 12 秒，试用反馈偏慢）
+    silenceMs: 450, // 连续静音达到该时长视为一句话结束
+    softMaxMs: 3500, // 片段超过该时长后，更短的停顿也允许切段（尽快出字幕）
     shortSilenceMs: 250,
     baseThreshold: 0.012, // 最低语音 RMS 阈值
     noiseMultiplier: 2.6, // 自适应阈值 = 噪声底 × 倍数
