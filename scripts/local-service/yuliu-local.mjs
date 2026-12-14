@@ -44,17 +44,39 @@ async function readBody(request, limit) {
   return Buffer.concat(chunks);
 }
 
-async function fetchWithTimeout(url, init, timeoutMs, fetchImpl) {
+/**
+ * 请求上游并读完整个响应体。超时覆盖“连接 + 响应头 + 响应体”全过程：
+ * 上游先回响应头、再迟迟不结束响应体时也会在 timeoutMs 后中止，并断开到上游的连接。
+ * signal：调用方（浏览器）断开时传入，立即中止上游请求、释放连接。
+ * 返回 { status, ok, contentType, text }；失败时抛出 name 为 AbortError（超时/取消）或网络错误。
+ */
+export async function fetchUpstream(url, init, { timeoutMs, fetchImpl = globalThis.fetch, signal } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  const onCancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener("abort", onCancel, { once: true });
   try {
-    return await fetchImpl(url, { ...init, signal: controller.signal });
+    const response = await fetchImpl(url, { ...init, signal: controller.signal });
+    const text = await response.text();
+    return { status: response.status, ok: response.ok, contentType: response.headers.get("content-type") || "", text };
+  } catch (error) {
+    if (controller.signal.aborted) {
+      const aborted = new Error(timedOut ? "timeout" : "cancelled");
+      aborted.name = "AbortError";
+      aborted.reason = timedOut ? "timeout" : "cancelled";
+      throw aborted;
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", onCancel);
   }
 }
 
 function upstreamDown(name, url, error, hint) {
+  if (error?.reason === "cancelled") return new HttpError(499, "调用方已断开，已取消上游请求", "client_closed");
   const timeout = error?.name === "AbortError";
   return new HttpError(502, timeout ? `${name}（${url}）响应超时` : `连不上${name}（${url}）。${hint}`, timeout ? "upstream_timeout" : "upstream_unreachable");
 }
@@ -67,16 +89,17 @@ export async function probeUpstreams(config, fetchImpl = globalThis.fetch) {
   };
   try {
     // whisper.cpp 和 speaches 都会对根路径返回 HTTP 响应；任何状态码都说明进程在跑
-    await fetchWithTimeout(new URL("/", config.asrUrl).href, { method: "GET" }, 2500, fetchImpl);
+    await fetchUpstream(new URL("/", config.asrUrl).href, { method: "GET" }, { timeoutMs: 2500, fetchImpl });
     result.asr.reachable = true;
   } catch (error) {
     result.asr.error = error?.name === "AbortError" ? "timeout" : "unreachable";
   }
   if (result.ollama) {
     try {
-      const response = await fetchWithTimeout(`${config.ollamaUrl}/api/tags`, { method: "GET" }, 2500, fetchImpl);
+      const response = await fetchUpstream(`${config.ollamaUrl}/api/tags`, { method: "GET" }, { timeoutMs: 2500, fetchImpl });
       result.ollama.reachable = true;
-      const data = await response.json().catch(() => ({}));
+      let data = {};
+      try { data = JSON.parse(response.text); } catch { /* 非 JSON */ }
       const names = Array.isArray(data.models) ? data.models.map((m) => String(m.name || m.model || "")) : [];
       result.ollama.models = names;
       const want = config.ollamaModel.includes(":") ? config.ollamaModel : `${config.ollamaModel}:latest`;
@@ -100,7 +123,7 @@ export function describeProbe(probe, config) {
   return lines;
 }
 
-async function handleTranscription(request, response, config, fetchImpl) {
+async function handleTranscription(request, response, config, fetchImpl, signal) {
   const type = String(request.headers["content-type"] || "");
   if (!type.startsWith("multipart/form-data")) throw new HttpError(400, "请用 multipart/form-data 上传音频（字段名 file）", "bad_request");
   const body = await readBody(request, config.maxUploadBytes);
@@ -129,11 +152,11 @@ async function handleTranscription(request, response, config, fetchImpl) {
   let upstream;
   const started = Date.now();
   try {
-    upstream = await fetchWithTimeout(config.asrUrl, { method: "POST", body: out }, config.upstreamTimeoutMs, fetchImpl);
+    upstream = await fetchUpstream(config.asrUrl, { method: "POST", body: out }, { timeoutMs: config.upstreamTimeoutMs, fetchImpl, signal });
   } catch (error) {
     throw upstreamDown("语音识别服务", config.asrUrl, error, "请确认 whisper.cpp 等识别服务已启动");
   }
-  const raw = await upstream.text();
+  const raw = upstream.text;
   let data = {};
   try { data = JSON.parse(raw); } catch { data = { text: raw }; }
   if (!upstream.ok || data.error) {
@@ -141,10 +164,13 @@ async function handleTranscription(request, response, config, fetchImpl) {
     throw new HttpError(upstream.status >= 400 && upstream.status < 500 ? 400 : 502, `识别服务报错：${message}`, "upstream_error");
   }
   const text = typeof data.text === "string" ? data.text : Array.isArray(data.segments) ? data.segments.map((s) => s.text).join("") : "";
-  sendJson(response, 200, { text: text.trim(), duration_ms: Date.now() - started });
+  // duration_ms：本机服务等待上游的总时间；inference_ms：上游自己报告的推理时间（sherpa 参考上游会给，whisper.cpp 不给）
+  const result = { text: text.trim(), duration_ms: Date.now() - started };
+  if (Number.isFinite(data.inference_ms)) result.inference_ms = data.inference_ms;
+  sendJson(response, 200, result);
 }
 
-async function handleChat(request, response, config, fetchImpl) {
+async function handleChat(request, response, config, fetchImpl, signal) {
   if (!config.ollamaUrl) throw new HttpError(503, "本机服务未开启翻译转发（YULIU_OLLAMA_URL=off）", "disabled");
   const body = await readBody(request, MAX_JSON_BYTES);
   let payload;
@@ -160,19 +186,19 @@ async function handleChat(request, response, config, fetchImpl) {
   payload.stream = false;
   let upstream;
   try {
-    upstream = await fetchWithTimeout(`${config.ollamaUrl}/v1/chat/completions`, {
+    upstream = await fetchUpstream(`${config.ollamaUrl}/v1/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
-    }, config.upstreamTimeoutMs, fetchImpl);
+    }, { timeoutMs: config.upstreamTimeoutMs, fetchImpl, signal });
   } catch (error) {
     throw upstreamDown("Ollama", config.ollamaUrl, error, "请启动 Ollama App，或在终端运行 ollama serve");
   }
-  const raw = await upstream.text();
+  const raw = upstream.text;
   if (upstream.status === 404 && /not found/i.test(raw)) {
     throw new HttpError(400, `Ollama 里没有模型 ${payload.model}。在终端运行：ollama pull ${payload.model}`, "model_missing");
   }
-  response.writeHead(upstream.status, { "content-type": upstream.headers.get("content-type") || "application/json" });
+  response.writeHead(upstream.status, { "content-type": upstream.contentType || "application/json" });
   response.end(raw);
 }
 
@@ -197,6 +223,9 @@ function applyCors(request, response, config) {
 
 export function createLocalService(config, { fetchImpl = globalThis.fetch } = {}) {
   return createServer(async (request, response) => {
+    // 浏览器中途断开（用户停止录音、关页面）时中止上游请求，不让它继续占着连接和算力
+    const clientGone = new AbortController();
+    response.on("close", () => { if (!response.writableFinished) clientGone.abort(); });
     try {
       if (!isAllowedHostHeader(request.headers.host, config.port)) {
         throw new HttpError(403, "Host 不是本机地址，已拒绝（防 DNS 重绑定）", "bad_host");
@@ -220,8 +249,8 @@ export function createLocalService(config, { fetchImpl = globalThis.fetch } = {}
           hints: describeProbe(probe, config),
         });
       }
-      if (request.method === "POST" && path === "/v1/audio/transcriptions") return await handleTranscription(request, response, config, fetchImpl);
-      if (request.method === "POST" && path === "/v1/chat/completions") return await handleChat(request, response, config, fetchImpl);
+      if (request.method === "POST" && path === "/v1/audio/transcriptions") return await handleTranscription(request, response, config, fetchImpl, clientGone.signal);
+      if (request.method === "POST" && path === "/v1/chat/completions") return await handleChat(request, response, config, fetchImpl, clientGone.signal);
       throw new HttpError(404, `没有这个接口：${request.method} ${path}`, "not_found");
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;

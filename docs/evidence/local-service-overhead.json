@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "date": "2026-12-14T05:36:28.131Z",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz × 4",
+    "model": "sherpa-onnx-whisper-tiny",
+    "audio": "en-jfk.wav",
+    "audioBytes": 403244,
+    "warmup": 3,
+    "rounds": 20
+  },
+  "summary": {
+    "direct": {
+      "totalMs": {
+        "n": 20,
+        "median": 643.3,
+        "min": 560.4,
+        "max": 684.4,
+        "p10": 592.3,
+        "p90": 658.9,
+        "iqr": 48.9,
+        "mean": 632,
+        "sd": 32.3
+      },
+      "inferenceMs": {
+        "n": 20,
+        "median": 631.5,
+        "min": 549,
+        "max": 672,
+        "p10": 581.4,
+        "p90": 646.8,
+        "iqr": 48.8,
+        "mean": 620.5,
+        "sd": 32.2
+      },
+      "nonInferenceMs": {
+        "n": 20,
+        "median": 11.4,
+        "min": 10.2,
+        "max": 12.8,
+        "p10": 10.5,
+        "p90": 12.4,
+        "iqr": 1.2,
+        "mean": 11.5,
+        "sd": 0.8
+      }
+    },
+    "gateway": {
+      "totalMs": {
+        "n": 20,
+        "median": 656.2,
+        "min": 570,
+        "max": 699.3,
+        "p10": 589.8,
+        "p90": 679.8,
+        "iqr": 32.4,
+        "mean": 644.9,
+        "sd": 35.9
+      },
+      "inferenceMs": {
+        "n": 20,
+        "median": 637.5,
+        "min": 554,
+        "max": 680,
+        "p10": 574.5,
+        "p90": 664.4,
+        "iqr": 33.3,
+        "mean": 628.5,
+        "sd": 35.2
+      },
+      "nonInferenceMs": {
+        "n": 20,
+        "median": 16,
+        "min": 14,
+        "max": 21.7,
+        "p10": 14.3,
+        "p90": 19.5,
+        "iqr": 1.6,
+        "mean": 16.5,
+        "sd": 2.2
+      }
+    },
+    "pairedDiff": {
+      "totalMs": {
+        "n": 20,
+        "median": 10.9,
+        "min": -94.5,
+        "max": 95.3,
+        "p10": -34.3,
+        "p90": 66.4,
+        "iqr": 32.4,
+        "mean": 12.9,
+        "sd": 43.6
+      },
+      "nonInferenceMs": {
+        "n": 20,
+        "median": 4.7,
+        "min": 1.5,
+        "max": 10.3,
+        "p10": 2.6,
+        "p90": 8.5,
+        "iqr": 2.3,
+        "mean": 4.9,
+        "sd": 2.3
+      }
+    }
+  },
+  "samples": [
+    {
+      "round": 0,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 684.4,
+        "inferenceMs": 672,
+        "nonInferenceMs": 12.4,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 652.1,
+        "inferenceMs": 634,
+        "nonInferenceMs": 18.1,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": -32.3,
+      "diffNonInferenceMs": 5.7
+    },
+    {
+      "round": 1,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 656.8,
+        "inferenceMs": 645,
+        "nonInferenceMs": 11.8,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 667.1,
+        "inferenceMs": 651,
+        "nonInferenceMs": 16.1,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 10.3,
+      "diffNonInferenceMs": 4.3
+    },
+    {
+      "round": 2,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 653.4,
+        "inferenceMs": 642,
+        "nonInferenceMs": 11.4,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 652.4,
+        "inferenceMs": 636,
+        "nonInferenceMs": 16.4,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": -1,
+      "diffNonInferenceMs": 5
+    },
+    {
+      "round": 3,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 593.8,
+        "inferenceMs": 583,
+        "nonInferenceMs": 10.8,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 660,
+        "inferenceMs": 644,
+        "nonInferenceMs": 16,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 66.2,
+      "diffNonInferenceMs": 5.2
+    },
+    {
+      "round": 4,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 658.3,
+        "inferenceMs": 646,
+        "nonInferenceMs": 12.3,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 679.3,
+        "inferenceMs": 664,
+        "nonInferenceMs": 15.3,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 21,
+      "diffNonInferenceMs": 3
+    },
+    {
+      "round": 5,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 652,
+        "inferenceMs": 640,
+        "nonInferenceMs": 12,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 667.8,
+        "inferenceMs": 652,
+        "nonInferenceMs": 15.8,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 15.8,
+      "diffNonInferenceMs": 3.8
+    },
+    {
+      "round": 6,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 647.2,
+        "inferenceMs": 635,
+        "nonInferenceMs": 12.2,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 660.5,
+        "inferenceMs": 639,
+        "nonInferenceMs": 21.5,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 13.3,
+      "diffNonInferenceMs": 9.3
+    },
+    {
+      "round": 7,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 606.1,
+        "inferenceMs": 595,
+        "nonInferenceMs": 11.1,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 608.3,
+        "inferenceMs": 594,
+        "nonInferenceMs": 14.3,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 2.2,
+      "diffNonInferenceMs": 3.2
+    },
+    {
+      "round": 8,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 623.3,
+        "inferenceMs": 613,
+        "nonInferenceMs": 10.3,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 683.9,
+        "inferenceMs": 668,
+        "nonInferenceMs": 15.9,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 60.6,
+      "diffNonInferenceMs": 5.6
+    },
+    {
+      "round": 9,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 600.1,
+        "inferenceMs": 588,
+        "nonInferenceMs": 12.1,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 667.8,
+        "inferenceMs": 653,
+        "nonInferenceMs": 14.8,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 67.7,
+      "diffNonInferenceMs": 2.7
+    },
+    {
+      "round": 10,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 636.2,
+        "inferenceMs": 625,
+        "nonInferenceMs": 11.2,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 643.7,
+        "inferenceMs": 626,
+        "nonInferenceMs": 17.7,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 7.5,
+      "diffNonInferenceMs": 6.5
+    },
+    {
+      "round": 11,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 664.5,
+        "inferenceMs": 654,
+        "nonInferenceMs": 10.5,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 570,
+        "inferenceMs": 554,
+        "nonInferenceMs": 16,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": -94.5,
+      "diffNonInferenceMs": 5.5
+    },
+    {
+      "round": 12,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 653.8,
+        "inferenceMs": 641,
+        "nonInferenceMs": 12.8,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 656.7,
+        "inferenceMs": 642,
+        "nonInferenceMs": 14.7,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 2.9,
+      "diffNonInferenceMs": 1.9
+    },
+    {
+      "round": 13,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 635.2,
+        "inferenceMs": 625,
+        "nonInferenceMs": 10.2,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 657,
+        "inferenceMs": 643,
+        "nonInferenceMs": 14,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 21.8,
+      "diffNonInferenceMs": 3.8
+    },
+    {
+      "round": 14,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 641.9,
+        "inferenceMs": 631,
+        "nonInferenceMs": 10.9,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 699.3,
+        "inferenceMs": 680,
+        "nonInferenceMs": 19.3,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 57.4,
+      "diffNonInferenceMs": 8.4
+    },
+    {
+      "round": 15,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 653,
+        "inferenceMs": 642,
+        "nonInferenceMs": 11,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 649.4,
+        "inferenceMs": 633,
+        "nonInferenceMs": 16.4,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": -3.6,
+      "diffNonInferenceMs": 5.4
+    },
+    {
+      "round": 16,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 644.6,
+        "inferenceMs": 632,
+        "nonInferenceMs": 12.6,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 592.1,
+        "inferenceMs": 578,
+        "nonInferenceMs": 14.1,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": -52.5,
+      "diffNonInferenceMs": 1.5
+    },
+    {
+      "round": 17,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 560.4,
+        "inferenceMs": 549,
+        "nonInferenceMs": 11.4,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 655.7,
+        "inferenceMs": 634,
+        "nonInferenceMs": 21.7,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 95.3,
+      "diffNonInferenceMs": 10.3
+    },
+    {
+      "round": 18,
+      "order": "direct→gateway",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 578.8,
+        "inferenceMs": 567,
+        "nonInferenceMs": 11.8,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 590.2,
+        "inferenceMs": 575,
+        "nonInferenceMs": 15.2,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": 11.4,
+      "diffNonInferenceMs": 3.4
+    },
+    {
+      "round": 19,
+      "order": "gateway→direct",
+      "direct": {
+        "kind": "direct",
+        "totalMs": 596.4,
+        "inferenceMs": 585,
+        "nonInferenceMs": 11.4,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "gateway": {
+        "kind": "gateway",
+        "totalMs": 585.7,
+        "inferenceMs": 570,
+        "nonInferenceMs": 15.7,
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."
+      },
+      "diffTotalMs": -10.7,
+      "diffNonInferenceMs": 4.3
+    }
+  ]
+}

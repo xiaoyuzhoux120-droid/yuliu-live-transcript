@@ -307,3 +307,87 @@ test("describeProbe：上游都不可达时给出启动命令", async () => {
   assert.match(lines, /whisper-server/);
   assert.match(lines, /ollama serve/);
 });
+
+/* ------------------------------ 上游超时覆盖完整响应体；断开时释放连接 -- */
+
+// 模拟“回了响应头，但响应体迟迟不结束”的上游（例如推理卡死、Ollama 生成不停）
+async function withHangingUpstream(env, fn) {
+  const state = { open: 0, connections: 0 };
+  const upstream = createServer((request, response) => {
+    request.resume();
+    state.open += 1;
+    state.connections += 1;
+    response.on("close", () => { state.open -= 1; });
+    response.writeHead(200, { "content-type": "application/json" });
+    response.write('{"text":"'); // 永不 end
+  });
+  const upstreamPort = await listen(upstream);
+  const probe = createServer();
+  const port = await listen(probe);
+  await new Promise((resolve) => probe.close(resolve));
+  const { config } = loadConfig({ YULIU_PORT: String(port), YULIU_ASR_URL: `http://127.0.0.1:${upstreamPort}/inference`, YULIU_OLLAMA_URL: `http://127.0.0.1:${upstreamPort}`, ...env });
+  const service = createLocalService(config);
+  await new Promise((resolve) => service.listen(port, "127.0.0.1", resolve));
+  try {
+    await fn({ base: `http://127.0.0.1:${port}`, state });
+  } finally {
+    upstream.closeAllConnections();
+    await new Promise((resolve) => service.close(resolve));
+    await new Promise((resolve) => upstream.close(resolve));
+  }
+}
+
+const waitFor = async (check, ms = 2000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (check()) return true; await new Promise((r) => setTimeout(r, 20)); }
+  return check();
+};
+
+test("回归：上游只回响应头不结束响应体时，识别与翻译都在超时后返回 502，并断开上游连接", async () => {
+  await withHangingUpstream({ YULIU_UPSTREAM_TIMEOUT_MS: "1000" }, async ({ base, state }) => {
+    for (const [path, init] of [
+      ["/v1/audio/transcriptions", { method: "POST", body: audioForm() }],
+      ["/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "qwen3:4b", messages: [] }) }],
+    ]) {
+      const started = Date.now();
+      const response = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(8000) });
+      const elapsed = Date.now() - started;
+      assert.equal(response.status, 502, path);
+      assert.equal((await response.json()).error.code, "upstream_timeout", path);
+      assert.ok(elapsed >= 900 && elapsed < 3000, `${path} 应在约 1 秒超时，实际 ${elapsed} ms`);
+      assert.ok(await waitFor(() => state.open === 0), `${path} 超时后上游连接应被关闭，仍有 ${state.open} 个`);
+    }
+  });
+});
+
+test("回归：浏览器中途断开时立即取消上游请求，不等到超时", async () => {
+  await withHangingUpstream({ YULIU_UPSTREAM_TIMEOUT_MS: "60000" }, async ({ base, state }) => {
+    const controller = new AbortController();
+    const pending = fetch(`${base}/v1/audio/transcriptions`, { method: "POST", body: audioForm(), signal: controller.signal });
+    assert.ok(await waitFor(() => state.connections === 1), "请求已到达上游");
+    const cancelledAt = Date.now();
+    controller.abort();
+    await assert.rejects(pending, { name: "AbortError" });
+    assert.ok(await waitFor(() => state.open === 0, 2000), "上游连接应随浏览器断开而关闭");
+    assert.ok(Date.now() - cancelledAt < 2000);
+  });
+});
+
+test("fetchUpstream：响应体分批慢慢到达但在超时内完成时，返回完整内容", async () => {
+  const { fetchUpstream } = await import("../scripts/local-service/yuliu-local.mjs");
+  const slow = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.write('{"text":"慢');
+    setTimeout(() => response.end('一点"}'), 300);
+  });
+  const port = await listen(slow);
+  try {
+    const result = await fetchUpstream(`http://127.0.0.1:${port}/`, { method: "GET" }, { timeoutMs: 2000 });
+    assert.equal(result.status, 200);
+    assert.equal(JSON.parse(result.text).text, "慢一点");
+    await assert.rejects(fetchUpstream(`http://127.0.0.1:${port}/`, { method: "GET" }, { timeoutMs: 100 }), (error) => error.name === "AbortError" && error.reason === "timeout");
+  } finally {
+    slow.closeAllConnections();
+    await new Promise((resolve) => slow.close(resolve));
+  }
+});

@@ -1,0 +1,6 @@
+{
+  "_说明": "测试音频的参考转录（人工核对）。en-jfk 为 JFK 1961 年就职演说原句；另两条是合成语音时输入的原文。指标规范化规则见 scripts/eval/asr-metrics.mjs。",
+  "en-jfk.wav": { "language": "en", "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country." },
+  "mixed-zh-en.wav": { "language": "zh-en", "text": "今天的会议我们讨论 release plan，周五之前完成报告。" },
+  "zh-plan.wav": { "language": "zh", "text": "我们今天确认发布计划，下一步由产品团队整理反馈。" }
+}
