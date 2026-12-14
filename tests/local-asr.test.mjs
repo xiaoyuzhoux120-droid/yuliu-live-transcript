@@ -80,7 +80,7 @@ test("本机服务：发送 WAV 与语言，解析文字；连接失败给出 CO
   assert.equal(seen.form.get("file").type, "audio/wav");
   assert.equal(seen.form.get("file").size, 44 + 3200);
 
-  await assert.rejects(L.transcribeWithLocalServer(new Float32Array(10), { url: "http://127.0.0.1:1/x", fetchImpl: async () => { throw new TypeError("Failed to fetch"); } }), /CORS/);
+  await assert.rejects(L.transcribeWithLocalServer(new Float32Array(10), { url: "http://127.0.0.1:1/x", fetchImpl: async () => { throw new TypeError("Failed to fetch"); } }), (error) => error.code === "unreachable" && /诊断连接/.test(error.message));
   await assert.rejects(L.transcribeWithLocalServer(new Float32Array(10), { url: "https://evil.example/x", fetchImpl }), /localhost/);
   await assert.rejects(L.transcribeWithLocalServer(new Float32Array(10), { url: "http://127.0.0.1:1/x", fetchImpl: async () => new Response(JSON.stringify({ error: { message: "model not found" } }), { status: 404 }) }), /model not found/);
 });
@@ -90,4 +90,155 @@ test("formatBytes", () => {
   assert.equal(L.formatBytes(40 * 1024 ** 2), "40.0 MB");
   assert.equal(L.formatBytes(250 * 1024 ** 2), "250 MB");
   assert.equal(L.formatBytes(1.5 * 1024 ** 3), "1.50 GB");
+});
+
+/* ------------------------------------------ 本机服务：诊断与错误分类 -- */
+
+const URL_OK = "http://127.0.0.1:18790/v1/audio/transcriptions";
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+const perms = (state) => ({ query: async ({ name }) => { if (name !== "loopback-network") throw new TypeError("unknown"); return { state }; } });
+
+test("本机服务请求声明 targetAddressSpace=loopback，并带上术语 prompt", async () => {
+  let init;
+  await L.transcribeWithLocalServer(new Float32Array(160), { url: URL_OK, prompt: "Kubernetes", fetchImpl: async (_url, value) => { init = value; return json({ text: "ok" }); } });
+  assert.equal(init.targetAddressSpace, "loopback");
+  assert.equal(init.body.get("prompt"), "Kubernetes");
+  assert.equal(init.body.get("language"), null, "自动识别时不传 language");
+});
+
+test("本机服务错误分类：上游没启动可回退；来源被拒是配置问题（fatal）；5xx 可重试", async () => {
+  const call = (response) => L.transcribeWithLocalServer(new Float32Array(10), { url: URL_OK, fetchImpl: async () => response });
+  await assert.rejects(call(json({ error: { message: "连不上语音识别服务", code: "upstream_unreachable" } }, 502)), (e) => e.code === "unreachable" && !e.retriable && !e.fatal);
+  await assert.rejects(call(json({ error: { message: "来源不在允许名单", code: "origin_not_allowed" } }, 403)), (e) => e.fatal && /允许名单/.test(e.message));
+  await assert.rejects(call(json({ error: { message: "busy" } }, 503)), (e) => e.retriable);
+  await assert.rejects(call(json({ error: { message: "超时", code: "upstream_timeout" } }, 502)), (e) => e.retriable);
+});
+
+test("诊断：语流本机服务正常 / 识别上游没启动", async () => {
+  const ok = await L.diagnoseLocalServer({ url: URL_OK, permissions: perms("granted"), fetchImpl: async (url) => { assert.equal(url, "http://127.0.0.1:18790/health"); return json({ service: "yuliu-local", ok: true, hints: ["✓ 语音识别上游在运行"] }); } });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.code, "ok");
+  const down = await L.diagnoseLocalServer({ url: URL_OK, permissions: perms("granted"), fetchImpl: async () => json({ service: "yuliu-local", ok: false, hints: ["✗ 连不上语音识别上游"] }) });
+  assert.equal(down.code, "upstream-down");
+  assert.match(down.hints[0], /连不上语音识别上游/);
+});
+
+test("诊断：区分 CORS（服务在跑但不允许本站）与 完全连不上", async () => {
+  const cors = await L.diagnoseLocalServer({
+    url: URL_OK,
+    origin: "https://live-transcript.ccwu.cc",
+    permissions: perms("granted"),
+    fetchImpl: async (_url, init) => {
+      if (init.mode === "cors") throw new TypeError("Failed to fetch");
+      return new Response(null, { status: 200 }); // no-cors 拿到不透明响应
+    },
+  });
+  assert.equal(cors.code, "cors");
+  assert.match(cors.hints[0], /YULIU_ALLOWED_ORIGINS=https:\/\/live-transcript\.ccwu\.cc/);
+
+  const down = await L.diagnoseLocalServer({ url: URL_OK, permissions: perms("prompt"), fetchImpl: async () => { throw new TypeError("Failed to fetch"); } });
+  assert.equal(down.code, "unreachable");
+  assert.match(down.hints.join(" "), /npm run local:service/);
+  assert.match(down.hints.join(" "), /允许/, "权限待询问时提示点“允许”");
+});
+
+test("诊断：连不上且浏览器已拒绝本地网络访问时，告诉用户去哪里改；本机页面不受该权限影响", async () => {
+  const denied = await L.diagnoseLocalServer({ url: URL_OK, permissions: perms("denied"), fetchImpl: async () => { throw new TypeError("Failed to fetch"); } });
+  assert.equal(denied.code, "permission-denied");
+  assert.match(denied.hints[0], /本地网络访问/);
+  // 权限显示 denied，但请求成功（页面本身在本机）：以实际连接为准
+  const local = await L.diagnoseLocalServer({ url: URL_OK, permissions: perms("denied"), fetchImpl: async () => json({ service: "yuliu-local", ok: true }) });
+  assert.equal(local.ok, true);
+  assert.equal((await L.diagnoseLocalServer({ url: "http://10.0.0.2/x" })).code, "invalid-url");
+});
+
+test("本地网络权限查询：新旧名字都试；不支持时返回 unsupported", async () => {
+  assert.equal(await L.loopbackPermission(perms("granted")), "granted");
+  assert.equal(await L.loopbackPermission({ query: async ({ name }) => { if (name === "local-network") return { state: "denied" }; throw new TypeError("x"); } }), "denied");
+  assert.equal(await L.loopbackPermission({ query: async () => { throw new TypeError("x"); } }), "unsupported");
+  assert.equal(await L.loopbackPermission(undefined), "unsupported");
+});
+
+test("模型下载失败分类：取消 / 卡住 / 空间不足 / 断网 / 镜像缺文件 都给出下一步", () => {
+  const c = (error) => L.classifyDownloadError(error);
+  assert.equal(c(Object.assign(new Error("已取消"), { code: "cancelled" })).code, "cancelled");
+  assert.equal(c(Object.assign(new Error("下载停滞"), { code: "stalled" })).switchHost, true);
+  assert.equal(c(Object.assign(new Error("x"), { name: "QuotaExceededError" })).code, "quota");
+  assert.equal(c(new TypeError("Failed to fetch")).code, "network");
+  assert.equal(c(new Error("Could not locate file: https://hf-mirror.com/x/resolve/main/onnx/a.onnx")).code, "missing");
+  assert.equal(c(new Error("这个模型需要 WebGPU")).retry, false);
+  assert.match(c(new Error("weird")).message, /weird/);
+  for (const error of [new TypeError("Failed to fetch"), Object.assign(new Error(""), { code: "stalled" })]) {
+    assert.match(c(error).message, /^下载失败/);
+  }
+});
+
+/* ----------------------------------- 浏览器内模型引擎：卡住、取消、恢复 -- */
+
+class FakeWorker {
+  static instances = [];
+  static script = () => {};
+  constructor() {
+    this.terminated = false;
+    FakeWorker.instances.push(this);
+  }
+  postMessage(message) {
+    queueMicrotask(() => FakeWorker.script(this, message));
+  }
+  reply(data) {
+    if (!this.terminated) this.onmessage?.({ data });
+  }
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+async function withFakeWorker(script, fn) {
+  const previous = globalThis.Worker;
+  globalThis.Worker = FakeWorker;
+  FakeWorker.instances = [];
+  FakeWorker.script = script;
+  try {
+    await fn();
+  } finally {
+    globalThis.Worker = previous;
+  }
+}
+
+test("下载卡住（没有进度）时自动中止并报 stalled，Worker 被结束；之后可以重新下载", async () => {
+  let attempt = 0;
+  await withFakeWorker((worker, message) => {
+    if (message.type !== "load") return;
+    attempt += 1;
+    worker.reply({ id: message.id, type: "progress", data: { status: "progress", file: "a.onnx", loaded: 10, total: 100 } });
+    if (attempt === 2) worker.reply({ id: message.id, type: "ready", device: "wasm" }); // 第二次网络恢复
+  }, async () => {
+    const engine = new L.BrowserModelEngine({ stallMs: 80 });
+    const started = Date.now();
+    await assert.rejects(engine.load("onnx-community/whisper-tiny"), (error) => error.code === "stalled");
+    assert.ok(Date.now() - started < 2000);
+    assert.equal(FakeWorker.instances[0].terminated, true);
+    assert.equal(engine.ready, false);
+    const result = await engine.load("onnx-community/whisper-tiny");
+    assert.equal(result.device, "wasm");
+    assert.equal(engine.ready, true);
+  });
+});
+
+test("文件都下完后（正在载入/预热）不算卡住；用户取消时报 cancelled", async () => {
+  await withFakeWorker((worker, message) => {
+    if (message.type !== "load") return;
+    worker.reply({ id: message.id, type: "progress", data: { status: "progress", file: "a.onnx", loaded: 100, total: 100 } });
+    worker.reply({ id: message.id, type: "progress", data: { status: "done", file: "a.onnx" } });
+    setTimeout(() => worker.reply({ id: message.id, type: "ready", device: "wasm" }), 200); // 载入比 stallMs 久
+  }, async () => {
+    const engine = new L.BrowserModelEngine({ stallMs: 60 });
+    assert.equal((await engine.load("onnx-community/whisper-tiny")).device, "wasm");
+  });
+  await withFakeWorker(() => {}, async () => {
+    const engine = new L.BrowserModelEngine({ stallMs: 10000 });
+    const pending = engine.load("onnx-community/whisper-tiny");
+    setTimeout(() => engine.cancel(), 20);
+    await assert.rejects(pending, (error) => error.code === "cancelled" && L.classifyDownloadError(error).code === "cancelled");
+  });
 });

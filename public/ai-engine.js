@@ -116,6 +116,11 @@
     if (provider === "siliconflow" && id.includes("qwen3")) {
       return { enable_thinking: Boolean(thinking) };
     }
+    if (provider === "ollama") {
+      // Ollama 的 OpenAI 兼容接口用 reasoning_effort 控制思考；"none" 关闭 qwen3 等模型的思考。
+      // 不关时 qwen3 会把输出全花在思考上，content 为空（GPT 实测：finish_reason=length，译文为空）。
+      return { reasoning_effort: thinking ? "medium" : "none" };
+    }
     return {};
   }
 
@@ -129,7 +134,19 @@
     const headers = { "Content-Type": "application/json" };
     if (config.key) headers.Authorization = `Bearer ${config.key}`;
     if (config.provider === "openrouter") headers["X-Title"] = "Yuliu Live Transcript";
-    return { url: config.endpoint, init: { method: "POST", headers, body: JSON.stringify(body) } };
+    const init = { method: "POST", headers, body: JSON.stringify(body) };
+    // 访问本机（Ollama / 语流本机服务）时声明 loopback：Chrome 走“本地网络访问”权限，而不是直接拦截
+    if (isLoopbackUrl(config.endpoint)) init.targetAddressSpace = "loopback";
+    return { url: config.endpoint, init };
+  }
+
+  function isLoopbackUrl(value) {
+    try {
+      const { hostname } = new URL(value);
+      return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+    } catch {
+      return false;
+    }
   }
 
   // ---------- 输出清洗 ----------

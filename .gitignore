@@ -54,3 +54,4 @@ tsconfig.tsbuildinfo
 # Local speech model runtime, copied from node_modules by scripts/vendor-local-asr.mjs
 /public/vendor/transformers/*.js
 /public/vendor/transformers/*.mjs
+scripts/local-service/yuliu-local.env

@@ -31,7 +31,9 @@ test("各服务只发送自己支持的推理参数", () => {
   assert.deepEqual(AI.reasoningParams("groq", "openai/gpt-oss-20b", false), { reasoning_effort: "low" });
   assert.deepEqual(AI.reasoningParams("groq", "llama-3.3-70b-versatile", false), {});
   assert.deepEqual(AI.reasoningParams("siliconflow", "Qwen/Qwen3-32B", false), { enable_thinking: false });
-  assert.deepEqual(AI.reasoningParams("ollama", "qwen3:8b", false), {});
+  // Ollama：翻译时必须关闭思考，否则 qwen3 输出空译文
+  assert.deepEqual(AI.reasoningParams("ollama", "qwen3:8b", false), { reasoning_effort: "none" });
+  assert.deepEqual(AI.reasoningParams("ollama", "qwen3:8b", true), { reasoning_effort: "medium" });
   assert.deepEqual(AI.reasoningParams("custom", "x", false), {});
   const custom = JSON.parse(AI.buildRequest({ ...baseConfig, provider: "custom" }, { model: "x", messages: [], json: true, maxTokens: 50 }).init.body);
   assert.equal(custom.response_format, undefined);

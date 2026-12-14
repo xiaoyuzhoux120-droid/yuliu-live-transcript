@@ -183,7 +183,7 @@ const speechConfig = {
   failed: false,
   localModel: "onnx-community/whisper-base",
   localHost: "https://huggingface.co/",
-  serverUrl: "http://127.0.0.1:8080/v1/audio/transcriptions",
+  serverUrl: window.YuliuLocalASR?.DEFAULT_SERVER_URL || "http://127.0.0.1:18790/v1/audio/transcriptions",
   serverModel: "",
 };
 
@@ -193,6 +193,8 @@ const localEngine = LocalASR?.supportsLocalModel() ? new LocalASR.BrowserModelEn
 const localModelsCached = new Set();
 // 当前分段识别实际用的引擎：cloud | local | localserver（recognitionMode 为 "cloud" 时有效）
 let segmentEngine = "cloud";
+// 本机服务最近一次诊断是否通过（自动模式据此决定能不能用本机服务）
+let localServerHealthy = false;
 
 function isLocalMode(mode) {
   return mode === "local" || mode === "localserver";
@@ -227,9 +229,10 @@ function resolveSpeechEngine(mode = speechConfig.mode, source = audioSource()) {
     return problem ? { problem } : { engine: "localserver" };
   }
   if (mode === "cloud") return speechConfig.key ? { engine: "cloud" } : { problem: t("云端精准识别需要填写 OpenAI 或 Groq API Key", "Cloud transcription needs an OpenAI or Groq API key.") };
-  // auto
+  // auto：免费、音频不出本机的引擎优先；不会在用户没填 Key 时走云端
   if (!shared && supportsNativeRecognition()) return { engine: "browser" };
   if (localEngine && localModelsCached.has(speechConfig.localModel)) return { engine: "local" };
+  if (localServerHealthy && !LocalASR?.checkLocalServerUrl(speechConfig.serverUrl)) return { engine: "localserver" };
   if (speechConfig.key) return { engine: "cloud" };
   return { problem: shared
     ? t("共享会议/系统音频需要识别引擎：下载一个本地模型（免费、离线），或填写云端 API Key", "Shared audio needs a recognizer: download a local model (free, offline) or enter a cloud API key.")
@@ -947,10 +950,57 @@ async function recognizeSegment(blob, prompt) {
   const language = LocalASR.whisperLanguage($("#sourceLang").value);
   try {
     if (segmentEngine === "local") return await localEngine.transcribe(pcm, { language });
-    return await LocalASR.transcribeWithLocalServer(pcm, { url: speechConfig.serverUrl, model: speechConfig.serverModel, language, timeoutMs: TUNING.transcribeTimeoutMs });
+    return await LocalASR.transcribeWithLocalServer(pcm, { url: speechConfig.serverUrl, model: speechConfig.serverModel, language, prompt, timeoutMs: TUNING.transcribeTimeoutMs });
   } catch (error) {
-    throw new TranscriptionError(error?.message || t("本地识别出错", "Local recognition failed"), { retriable: Boolean(error?.retriable) });
+    // 本机服务中途断开（进程被关、模型服务崩溃）：已下载浏览器内模型时自动切过去，录音不中断。
+    // 不会回退到云端：用户选了本地，就不能在不知情时把音频发到云上。
+    if (segmentEngine === "localserver" && error?.code === "unreachable") {
+      localServerHealthy = false;
+      if (await fallbackToBrowserModel()) return await localEngine.transcribe(pcm, { language });
+    }
+    throw new TranscriptionError(error?.message || t("本地识别出错", "Local recognition failed"), { retriable: Boolean(error?.retriable), fatal: Boolean(error?.fatal) });
   }
+}
+
+/** 本机服务不可用时改用浏览器内模型；没有已下载的模型则返回 false */
+async function fallbackToBrowserModel() {
+  if (!localEngine || !localModelsCached.has(speechConfig.localModel)) return false;
+  try {
+    if (!(localEngine.ready && localEngine.modelId === speechConfig.localModel)) {
+      $("#statusSub").textContent = t("本机服务断开，正在改用浏览器内模型…", "Local server lost; switching to the in-browser model…");
+      await localEngine.load(speechConfig.localModel, { host: speechConfig.localHost });
+    }
+  } catch {
+    return false;
+  }
+  segmentEngine = "local";
+  toast(t("本机语音服务连不上，已自动改用浏览器内模型继续识别", "Local speech server unreachable; continuing with the in-browser model"));
+  $("#statusSub").textContent = t(`${engineName("local")} 识别中，音频不离开本机`, `${engineName("local")} transcribing; audio stays on this device`);
+  return true;
+}
+
+/** 诊断结果 → 一段可读文字（消息 + 改法） */
+function formatDiagnosis(result) {
+  if (!result) return "";
+  const hints = (result.hints || []).filter(Boolean);
+  return hints.length ? `${result.message}。${hints.join("；")}` : result.message;
+}
+
+async function diagnoseServer({ quiet = false } = {}) {
+  const url = $("#serverUrl")?.value.trim() || speechConfig.serverUrl;
+  const out = $("#serverDiagnosis");
+  if (out) {
+    out.textContent = t("正在检查本机服务…", "Checking the local server…");
+    out.className = "hint";
+  }
+  const result = await LocalASR.diagnoseLocalServer({ url });
+  localServerHealthy = result.ok;
+  if (out) {
+    out.textContent = formatDiagnosis(result);
+    out.className = `hint ${result.ok ? "ok" : "warn"}`;
+  }
+  if (!quiet) toast(result.message);
+  return result;
 }
 
 // Runs serially on transcriptionQueue. A transient failure (timeout, 429, 5xx)
@@ -1116,10 +1166,32 @@ async function startRecording() {
   }
 
   speechConfig.mode = $("#speechMode").value;
-  const { engine, problem } = resolveSpeechEngine();
-  if (problem) {
-    showSpeechSetup(problem);
+  const resolved = resolveSpeechEngine();
+  let engine = resolved.engine;
+  if (resolved.problem) {
+    showSpeechSetup(resolved.problem);
     return;
+  }
+
+  // 本机服务：开麦前先确认连得上，连不上就说清楚原因（没启动 / CORS / 浏览器拒绝本地网络访问），不让用户白录
+  if (engine === "localserver") {
+    $("#statusText").textContent = t("正在连接本机语音服务…", "Connecting to the local speech server…");
+    $("#statusSub").textContent = t("如果浏览器询问是否允许访问本地网络，请点“允许”", "If the browser asks to access the local network, choose Allow");
+    const result = await LocalASR.diagnoseLocalServer({ url: speechConfig.serverUrl });
+    localServerHealthy = result.ok;
+    if (!result.ok) {
+      if (localEngine && localModelsCached.has(speechConfig.localModel)) {
+        engine = "local";
+        toast(t(`本机服务不可用（${result.message}），改用浏览器内模型`, `Local server unavailable (${result.message}); using the in-browser model`));
+      } else {
+        $("#statusText").textContent = t("本机语音服务连不上", "Local speech server unreachable");
+        $("#statusSub").textContent = result.message;
+        showSpeechSetup(formatDiagnosis(result));
+        const out = $("#serverDiagnosis");
+        if (out) { out.textContent = formatDiagnosis(result); out.className = "hint warn"; }
+        return;
+      }
+    }
   }
 
   // 本地模型：已下载但还没载入内存时先载入（几秒），期间不开麦，避免丢掉开头的话
@@ -1389,14 +1461,16 @@ function updateSpeechSupport(message = "") {
   if (message) {
     support.textContent = message;
     support.classList.add("warn");
+  } else if (selectedMode === "browser") {
+    support.textContent = t("浏览器实时识别出字最快，但只能听麦克风，音频由浏览器厂商（Chrome 为 Google）的云端识别；它不能自动判断语言，“自动识别”时按中文识别。中英混说请用本地模型。", "Browser recognition is fastest but only hears the microphone, and the browser vendor's cloud does the recognition. It cannot auto-detect language (Auto uses Chinese); for mixed zh/en use a local model.");
   } else if (selectedMode === "local") {
     support.textContent = t("本地模型在浏览器里运行：免费、离线，音频不离开本机。首次需下载模型，之后断网也能用；有 WebGPU 时更快。", "Local models run in your browser: free and offline, audio never leaves this device. Download once; WebGPU makes it faster.");
   } else if (selectedMode === "localserver") {
-    support.textContent = t("把音频发给本机运行的 whisper.cpp / speaches 等服务（OpenAI 兼容 /v1/audio/transcriptions），适合想用 GPU 跑大模型的电脑。服务需允许本站跨域访问。", "Sends audio to a speech server on this computer (whisper.cpp, speaches… OpenAI-compatible /v1/audio/transcriptions). Good for running large models on your GPU. The server must allow CORS from this site.");
+    support.textContent = t("把音频发给本机运行的识别服务（推荐“语流本机服务”转发给 whisper.cpp），适合想用 GPU 跑大模型的电脑。音频只发到 127.0.0.1；服务连不上时，如已下载浏览器内模型会自动改用它，不会改走云端。", "Sends audio to a speech server on this computer (recommended: the Yuliu local service in front of whisper.cpp). Audio only goes to 127.0.0.1; if it becomes unreachable and an in-browser model is downloaded, recognition switches to it, never to the cloud.");
   } else if (selectedMode === "cloud") {
     support.textContent = t("将使用云端语音识别，在说话停顿处断句（通常 1–3 秒出字幕），静音片段不会上传。需要付费 API Key。", "Cloud transcription segments at pauses (captions usually in 1–3 s); silent audio is not uploaded. Needs a paid API key.");
   } else if (nativeSupported) {
-    support.textContent = t("自动模式：用麦克风时优先浏览器实时识别；共享会议/系统音频时优先已下载的本地模型，其次云端。", "Auto: the microphone uses browser recognition; shared meeting/system audio uses a downloaded local model first, then cloud.");
+    support.textContent = t("自动模式：用麦克风时优先浏览器实时识别；共享会议/系统音频时依次用已下载的本地模型、已诊断通过的本机服务，填了 Key 才会用云端。", "Auto: the microphone uses browser recognition; shared meeting/system audio uses a downloaded local model, then a verified local server, and the cloud only if you entered a key.");
   } else {
     support.textContent = t("当前浏览器不支持内置实时识别。可下载一个本地模型（免费、离线），或选择云端精准识别并填写 API Key。", "Built-in live recognition is unavailable. Download a local model (free, offline) or choose cloud transcription with an API key.");
     support.classList.add("warn");
@@ -1496,6 +1570,8 @@ function saveSettings() {
   $("#modal").classList.remove("open");
   $("#statusSub").textContent = t(`${speechName} 已就绪，点击开始录音`, `${speechName} is ready. Start recording.`);
   toast(t("设置已保存，可以开始录音", "Settings saved. You can start recording."));
+  // 选了本机服务：保存后在后台检查一次，结果显示在设置里，录音前还会再查
+  if (speechConfig.mode === "localserver") diagnoseServer({ quiet: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -2178,6 +2254,7 @@ $("#addSpeaker").onclick = () => {
 document.querySelectorAll(".provider-card").forEach((button) => { button.onclick = () => chooseProvider(button.dataset.provider); });
 $("#speechProvider").onchange = (event) => chooseSpeechProvider(event.target.value);
 $("#speechMode").onchange = () => { updateSpeechSupport(); window.YuliuLocalModelsUI?.refresh(); };
+if ($("#serverDiagnoseBtn")) $("#serverDiagnoseBtn").onclick = () => diagnoseServer();
 if ($("#audioSource")) $("#audioSource").onchange = updateAudioSource;
 if ($("#translateToggle")) {
   $("#translateToggle").onchange = onTranslateToggle;

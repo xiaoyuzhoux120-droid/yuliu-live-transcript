@@ -189,6 +189,7 @@ useMockWorker = true;
 {
   const { context, page, problems } = await newPage();
   const calls = [];
+  await page.route("http://127.0.0.1:8080/health", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ service: "yuliu-local", ok: true, hints: [] }) }));
   await page.route("http://127.0.0.1:8080/v1/audio/transcriptions", async (route) => {
     const body = route.request().postDataBuffer() || Buffer.alloc(0);
     calls.push({ wav: body.includes(Buffer.from("WAVE")), language: /name="language"\r\n\r\nzh/.test(body.toString("latin1")) });
@@ -215,6 +216,73 @@ useMockWorker = true;
   results.push({ 场景: "本机服务", 结果: `${calls.length} 次 WAV 请求发到 127.0.0.1；字幕 ${words.length} 段；非本机地址被拒绝` });
   await context.close();
 }
+
+// ---------- 3b. 本机服务没启动：开麦前就说明原因，不白录 ----------
+{
+  const { context, page, problems } = await newPage();
+  await page.click("#settingsBtn");
+  await page.selectOption("#speechMode", "localserver");
+  await page.fill("#serverUrl", "http://127.0.0.1:9/v1/audio/transcriptions"); // 没有服务在监听
+  await page.click('.provider-card[data-provider="ollama"]');
+  await page.click("#saveBtn");
+  await page.click("#recordBtn");
+  await page.waitForFunction(() => document.querySelector("#modal").classList.contains("open") && /连不上本机服务/.test(document.querySelector("#serverDiagnosis").textContent), null, { timeout: 15000 });
+  const diagnosis = await page.textContent("#serverDiagnosis");
+  assert.match(diagnosis, /npm run local:service/);
+  assert.equal(await page.evaluate(() => document.querySelector("#recorder").classList.contains("recording")), false, "没有开始录音");
+  assert.deepEqual(problems, []);
+  results.push({ 场景: "本机服务没启动", 结果: diagnosis.slice(0, 48) + "…" });
+  await context.close();
+}
+
+// ---------- 3c. 本机服务不可用 + 已下载浏览器内模型：自动回退，不走云端 ----------
+{
+  const { context, page, problems } = await newPage();
+  let cloud = 0;
+  await page.route("**/api/transcribe", (route) => { cloud += 1; return route.abort(); });
+  await page.click("#settingsBtn");
+  await page.selectOption("#speechMode", "auto");
+  await page.fill("#speechKey", "sk-should-never-be-used"); // 假 Key：证明回退不会走云端
+  const row = '.local-model[data-model="onnx-community/whisper-base"]';
+  await page.click(`${row} button`);
+  await page.waitForFunction((sel) => document.querySelector(`${sel} .lm-state`)?.textContent === "已下载", row, { timeout: 15000 });
+  await page.selectOption("#speechMode", "localserver");
+  await page.fill("#serverUrl", "http://127.0.0.1:9/v1/audio/transcriptions");
+  await page.click('.provider-card[data-provider="ollama"]');
+  await page.click("#saveBtn");
+  await page.click("#recordBtn");
+  await page.waitForFunction(() => document.querySelector("#recorder").classList.contains("recording"), null, { timeout: 15000 });
+  const toastText = await page.textContent("#toast");
+  await page.waitForTimeout((seconds + 0.5) * 1000);
+  await page.click("#recordBtn");
+  await page.waitForFunction(() => !document.querySelector("#recorder").classList.contains("recording"), null, { timeout: 15000 });
+  const words = await page.$$eval("#transcript .line:not(.interim) .words", (nodes) => nodes.map((n) => n.textContent));
+  assert.match(toastText, /改用浏览器内模型/);
+  assert.ok(words.length >= 1 && words.every((w) => w.startsWith("本地识别")), `回退到浏览器内模型：${words.join(" | ")}`);
+  assert.equal(cloud, 0, "填了云端 Key 也不会回退到云端");
+  assert.deepEqual(problems, []);
+  results.push({ 场景: "本机服务 → 浏览器内模型回退", 结果: `字幕 ${words.length} 段来自浏览器内模型；云端请求 0 次` });
+  await context.close();
+}
+
+// ---------- 3d. 模型下载失败：原因留在模型行里，可换下载源重试 ----------
+useMockWorker = false;
+{
+  const { context, page } = await newPage();
+  await page.click("#settingsBtn");
+  await page.selectOption("#speechMode", "local");
+  const row = '.local-model[data-model="onnx-community/whisper-tiny"]';
+  await page.click(`${row} button`);
+  await page.waitForSelector(`${row} .lm-error`, { timeout: 30000 });
+  const error = await page.textContent(`${row} .lm-error`);
+  assert.match(error, /下载失败/);
+  assert.match(error, /HF-Mirror/, "提供换下载源重试");
+  await page.click(`${row} .lm-error button`);
+  assert.equal(await page.inputValue("#localHost"), "https://hf-mirror.com/");
+  results.push({ 场景: "下载失败恢复", 结果: error.slice(0, 50) + "…" });
+  await context.close();
+}
+useMockWorker = true;
 
 // ---------- 4. 共享音频：浏览器识别模式下给出明确指引 ----------
 {

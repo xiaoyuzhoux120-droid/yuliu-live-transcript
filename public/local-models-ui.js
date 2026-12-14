@@ -14,6 +14,7 @@
     progress: 0,
     progressText: "",
     refreshing: null,
+    errors: new Map(), // id → classifyDownloadError() 的结果，显示在该模型行里，直到重试或删除
   };
 
   function selectedModel() {
@@ -49,8 +50,9 @@
       const actions = document.createElement("span");
       actions.className = "lm-actions";
       const status = document.createElement("span");
-      status.className = `lm-state${complete ? " ok" : ""}`;
-      status.textContent = downloading ? state.progressText : (complete ? t("已下载", "Downloaded") : cached ? t("未下载完", "Incomplete") : t("未下载", "Not downloaded"));
+      const failure = !downloading && !complete ? state.errors.get(model.id) : null;
+      status.className = `lm-state${complete ? " ok" : failure ? " err" : ""}`;
+      status.textContent = downloading ? state.progressText : (complete ? t("已下载", "Downloaded") : failure ? (failure.code === "cancelled" ? t("已取消", "Cancelled") : t("下载失败", "Failed")) : cached ? t("未下载完", "Incomplete") : t("未下载", "Not downloaded"));
       actions.append(status);
 
       if (downloading) {
@@ -68,6 +70,26 @@
       }
 
       row.append(radio, name, actions, note);
+      if (failure) {
+        const error = document.createElement("div");
+        error.className = "lm-error";
+        error.setAttribute("role", "alert");
+        error.textContent = failure.message;
+        if (failure.switchHost) {
+          const other = Object.values(L.MODEL_HOSTS).find((host) => host.url !== $("#localHost").value);
+          if (other) {
+            const swap = button(t(`改用 ${other.name} 重试`, `Retry via ${other.name}`), "primary-lite", () => {
+              $("#localHost").value = other.url;
+              speechConfig.localHost = other.url;
+              downloadModel(model);
+            });
+            swap.disabled = Boolean(state.downloading);
+            swap.style.marginLeft = "8px";
+            error.append(swap);
+          }
+        }
+        row.append(error);
+      }
       if (downloading) {
         const bar = document.createElement("div");
         bar.className = "lm-progress";
@@ -138,6 +160,7 @@
       return;
     }
     state.downloading = model.id;
+    state.errors.delete(model.id);
     state.progress = 0;
     state.progressText = t("准备下载…", "Starting…");
     $("#localModel").value = model.id;
@@ -163,12 +186,10 @@
       speechConfig.localModel = model.id; // 下载即选用，免得用户还要再点保存
       toast(t(`${model.name} 已下载，可离线使用（${device === "webgpu" ? "WebGPU 加速" : "CPU"}）`, `${model.name} downloaded and ready offline (${device === "webgpu" ? "WebGPU" : "CPU"})`));
     } catch (error) {
-      if (error?.message !== "已取消") {
-        const raw = String(error?.message || "");
-        const unreachable = /Could not locate file|Failed to fetch|NetworkError|network|404/i.test(raw);
-        const reason = unreachable ? t("连不上模型下载源", "the model source is unreachable") : raw || t("网络错误", "network error");
-        toast(t(`下载失败：${reason}。可切换“下载源”后重试`, `Download failed: ${reason}. Try another source.`));
-      }
+      // 失败原因留在模型行里（不只是一闪而过的提示），并给出“继续下载 / 换下载源”
+      const failure = L.classifyDownloadError(error);
+      state.errors.set(model.id, failure);
+      toast(failure.code === "cancelled" ? t("已取消下载，已下完的文件会保留", "Download cancelled; finished files are kept") : t(failure.message, `Download failed (${failure.code}). See the model list for details.`));
     } finally {
       state.downloading = "";
       await refresh();
@@ -187,6 +208,7 @@
     }
     if (localEngine.modelId === model.id) localEngine.cancel();
     const removed = await L.deleteCachedModel(model.id);
+    state.errors.delete(model.id);
     toast(removed ? t(`已删除 ${model.name}，释放 ${L.formatBytes(state.cached.get(model.id)?.bytes || 0)}`, `Deleted ${model.name}`) : t("没有找到可删除的文件", "Nothing to delete"));
     await refresh();
     updateSpeechSupport();

@@ -231,6 +231,25 @@ describe("translation & summary model calls (mocked)", () => {
     expect(ws.fetchMock).not.toHaveBeenCalled();
   });
 
+  it("sends no translation request while the translate switch is off, and remembers the choice", async () => {
+    const ws = withTextModel("deepseek");
+    ws.click("#translateToggle"); // checkbox click toggles it off and fires change
+    expect((ws.$("#translateToggle") as HTMLInputElement).checked).toBe(false);
+    await ws.run(`addLine('你好', '', 1, '00:00')`);
+    await ws.flush();
+    expect(ws.fetchMock).not.toHaveBeenCalled();
+    expect(ws.run(`readPref("yuliu:translate", "1")`)).toBe("0");
+  });
+
+  it("asks Ollama to skip thinking so qwen3 returns a translation", async () => {
+    const ws = withTextModel("ollama", "");
+    await ws.run(`addLine('你好', '', 1, '00:00')`);
+    await vi.waitFor(() => expect(ws.fetchMock).toHaveBeenCalled());
+    const [, init] = ws.fetchMock.mock.calls[0] as [string, RequestInit & { targetAddressSpace?: string }];
+    expect(JSON.parse(String(init.body)).reasoning_effort).toBe("none");
+    expect(init.targetAddressSpace).toBe("loopback");
+  });
+
   it("keeps the original transcript when the model call fails", async () => {
     const ws = loadWorkspace({ fetch: async () => new Response("nope", { status: 500 }) });
     ws.setValue("#apiKey", FAKE_KEY);
