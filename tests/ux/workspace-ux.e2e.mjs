@@ -29,7 +29,9 @@ const check = (name, ok, extra='') => { results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await p.click('#demoBtn');
   await p.waitForFunction(() => !recording && lines.length === 3, null, { timeout: 10000 });
   check('demo produces 3 lines', true);
-  check('demo session not saved to history', (await p.evaluate(() => readHistory().length)) === 0);
+  await p.waitForFunction(() => historyStore);
+  const listHistory = () => p.evaluate(async () => historyStore.list());
+  check('demo session not saved to history', (await listHistory()).length === 0 && await p.isHidden('#saveDialog'));
   // 2. real-ish session: mock recording by injecting lines while "recording"
   await p.evaluate(() => { startNewSession({ force: true }); recognitionMode = 'browser'; startSession('mock'); });
   await p.evaluate(async () => { await addLine('第一句：我们先过一下季度目标。'); await addLine('Second line about the roadmap and budget.', '', 2); });
@@ -41,8 +43,11 @@ const check = (name, ok, extra='') => { results.push(`${ok ? 'PASS' : 'FAIL'}  $
   const thirdTime = await p.evaluate(() => lines[2].time);
   check('Record again continues timeline', thirdTime === '02:05', `third line time=${thirdTime}`);
   await p.evaluate(() => stopRecording());
-  await p.waitForTimeout(300);
-  check('session auto-saved to history', (await p.evaluate(() => readHistory().length)) === 1);
+  await p.waitForSelector('#saveDialog:not([hidden])');
+  check('stop shows the save choice; notes checked by default', await p.isChecked('#saveNotes'));
+  await p.click('#saveConfirm');
+  await p.waitForSelector('#saveDialog', { state: 'hidden' });
+  check('session saved to history after choosing', (await listHistory()).filter((r) => r.status === 'saved').length === 1);
   // 3. search
   await p.fill('#searchInput', 'roadmap');
   await p.waitForTimeout(100);
@@ -80,17 +85,21 @@ const check = (name, ok, extra='') => { results.push(`${ok ? 'PASS' : 'FAIL'}  $
   // 8. history persists across reload
   await p.waitForTimeout(1700);
   await p.reload();
-  const hist = await p.evaluate(() => readHistory()[0]);
+  await p.waitForFunction(() => historyStore);
+  const hist = (await listHistory())[0];
   check('history survives reload', hist && hist.lines.length === 3 && hist.speakerNames['2'] === 'Alice' && hist.lines[0].starred);
   await p.click('#historyBtn');
   await p.waitForTimeout(200);
-  await p.click('[data-history=open]');
+  await p.click('.history-item .history-open');
+  await p.click('[data-detail=load]');
+  await p.waitForFunction(() => lines.length === 3, null, { timeout: 5000 }).catch(() => {});
   check('open session from history', (await p.evaluate(() => lines.length)) === 3 && (await p.textContent('#timer')) !== '00:00', await p.textContent('#timer'));
   await p.waitForTimeout(400);
   // 9. demo does not wipe a real transcript without saving
   await p.click('#demoBtn');
   await p.waitForFunction(() => !recording && lines.length === 3 && isDemoSession, null, { timeout: 10000 });
-  check('demo after real session keeps real session in history', (await p.evaluate(() => readHistory().length)) === 1);
+  const afterDemo = await listHistory();
+  check('demo after real session keeps real session in history', afterDemo.length === 1, JSON.stringify(afterDemo.map((r) => [r.id, r.status, r.lines.length, r.keep, r.createdAt, r.duration])) + ' cur=' + await p.evaluate(() => [sessionId, isDemoSession]));
   // 10. captions
   await p.keyboard.press('c');
   await p.waitForTimeout(300);

@@ -24,6 +24,10 @@ export function vendorLocalAsr() {
   for (const name of ["ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.mjs"]) {
     copyFileSync(join(ortDir, "dist", name), join(out, name));
   }
+  // 繁→简转换表（opencc-js t2cn，约 110 KB）：Whisper 识别中文常输出繁体，前端按需加载后统一成简体
+  const openccOut = join(root, "public", "vendor", "opencc");
+  mkdirSync(openccOut, { recursive: true });
+  copyFileSync(join(root, "node_modules", "opencc-js", "dist", "umd", "t2cn.js"), join(openccOut, "t2cn.js"));
   return out;
 }
 

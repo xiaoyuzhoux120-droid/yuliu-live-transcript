@@ -167,6 +167,9 @@ useMockWorker = true;
   await page.waitForTimeout((seconds + 0.5) * 1000);
   await page.click("#recordBtn");
   await page.waitForFunction(() => !document.querySelector("#recorder").classList.contains("recording"), null, { timeout: 15000 });
+  // 录音结束会弹出“保存这次记录？”（历史记录功能）；本测试不关心保存，选“稍后决定”
+  await page.waitForSelector("#saveDialog:not([hidden])", { timeout: 5000 });
+  await page.click("#saveLater");
   const words = await page.$$eval("#transcript .line:not(.interim) .words", (nodes) => nodes.map((n) => n.textContent));
   assert.ok(words.length >= 1, "至少识别出一段");
   // 默认“自动识别（中英混合）”：不给 Whisper 指定语言（null），由模型逐段自动判断
@@ -193,7 +196,7 @@ useMockWorker = true;
   await page.route("http://127.0.0.1:8080/v1/audio/transcriptions", async (route) => {
     const body = route.request().postDataBuffer() || Buffer.alloc(0);
     calls.push({ wav: body.includes(Buffer.from("WAVE")), language: /name="language"\r\n\r\nzh/.test(body.toString("latin1")) });
-    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ text: "本机服务的结果" }) });
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ text: "本機服務的結果" }) }); // 繁体：页面应统一转成简体
   });
   await page.selectOption("#sourceLang", "zh-CN"); // 手动指定语言时要把 language 传给本机服务
   await page.click("#settingsBtn");
@@ -211,9 +214,9 @@ useMockWorker = true;
   await page.waitForFunction(() => !document.querySelector("#recorder").classList.contains("recording"), null, { timeout: 15000 });
   const words = await page.$$eval("#transcript .line:not(.interim) .words", (nodes) => nodes.map((n) => n.textContent));
   assert.ok(calls.length >= 1 && calls.every((c) => c.wav && c.language), "以 WAV + language 发送到本机服务");
-  assert.ok(words.length >= 1 && words.every((w) => w.startsWith("本机服务的结果")));
+  assert.ok(words.length >= 1 && words.every((w) => w.startsWith("本机服务的结果")), `繁体结果应转成简体：${words.join(" / ")}`);
   assert.deepEqual(problems, []);
-  results.push({ 场景: "本机服务", 结果: `${calls.length} 次 WAV 请求发到 127.0.0.1；字幕 ${words.length} 段；非本机地址被拒绝` });
+  results.push({ 场景: "本机服务", 结果: `${calls.length} 次 WAV 请求发到 127.0.0.1；字幕 ${words.length} 段（繁体结果已转简体）；非本机地址被拒绝` });
   await context.close();
 }
 

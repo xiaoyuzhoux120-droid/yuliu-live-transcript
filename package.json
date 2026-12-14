@@ -15,7 +15,7 @@
     "test": "vitest run && node --test tests/*.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:browser": "node tests/browser-smoke.mjs && node tests/browser/transcript-regression.cjs --fast && node tests/ux/workspace-ux.e2e.mjs && node tests/e2e/cloud-transcription.mjs && node tests/e2e/browser-recognition.mjs && node tests/e2e/local-asr.mjs && node tests/e2e/real-asr-chain.mjs",
+    "test:browser": "node tests/browser-smoke.mjs && node tests/browser/transcript-regression.cjs --fast && node tests/ux/workspace-ux.e2e.mjs && node tests/e2e/history.mjs && node tests/e2e/cloud-transcription.mjs && node tests/e2e/browser-recognition.mjs && node tests/e2e/local-asr.mjs && node tests/e2e/real-asr-chain.mjs",
     "bench": "node bench/render-bench.mjs",
     "bench:segmentation": "node scripts/bench/segmentation.mjs",
     "bench:ai": "node tests/bench-ai-cost.mjs",
@@ -24,7 +24,8 @@
     "local:check": "node scripts/local-service/yuliu-local.mjs --check",
     "test:real-asr": "node tests/e2e/real-asr-chain.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test:history": "node tests/e2e/history.mjs --out docs/evidence/history-e2e.json"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -41,6 +42,7 @@
     "lucide-react": "^1.31.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
+    "opencc-js": "1.4.2",
     "radix-ui": "^1.6.7",
     "react": "19.3.1",
     "react-day-picker": "^10.0.1",
@@ -67,9 +69,9 @@
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",
+    "fake-indexeddb": "6.2.9",
     "jsdom": "26.1.0",
     "json-rpc-2.0": "1.7.1",
-    "opencc-js": "1.4.2",
     "raw-body": "3.0.2",
     "react-server-dom-webpack": "19.3.1",
     "tailwindcss": "4.2.1",

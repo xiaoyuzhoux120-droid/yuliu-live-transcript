@@ -159,7 +159,8 @@ describe("cloud recognition (mocked /api/transcribe)", () => {
     expect(form.get("provider")).toBe("openai");
     expect(form.get("language")).toBe("auto"); // 默认“自动识别（中英混合）”
     expect([...form.values()].some((v) => String(v).includes(FAKE_KEY))).toBe(false);
-    expect(ws.recorders).toHaveLength(2); // next segment started immediately
+    // next segment started immediately (the whole-session audio recorder for history is separate)
+    expect(ws.recorders.filter((r) => !(r as { __yuliuSessionAudio?: boolean }).__yuliuSessionAudio)).toHaveLength(2);
   });
 
   it("drains the final segment on stop and then releases the mic", async () => {

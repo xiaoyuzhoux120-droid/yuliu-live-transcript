@@ -1,0 +1,206 @@
+{
+  "startedAt": "2026-12-14T10:06:38.821Z",
+  "chromium": "158.0.8127.88",
+  "cases": [
+    {
+      "name": "录音结束弹出保存选择，纪要状态显示已生成",
+      "ok": true,
+      "detail": "逐字稿 2 段 · AI 纪要已生成"
+    },
+    {
+      "name": "默认只勾选纪要（原音频需主动勾选）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "对话框写明保存位置",
+      "ok": true,
+      "detail": "保存位置：本浏览器的 IndexedDB（当前网站专用，不上传服务器）。清除浏览器网站数据会一并删除。 已用 96.0 KB，约可用 10.00 GB"
+    },
+    {
+      "name": "只保存纪要：有逐字稿与纪要，原音频分块已删除",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3yiymfmetu\",\"title\":\"只存纪要\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":2,\"summary\":\"done\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
+    },
+    {
+      "name": "只保存原音频：不留逐字稿/纪要，音频已写入",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3ymivl6vvd\",\"title\":\"只存原音频\",\"status\":\"saved\",\"keep\":{\"notes\":false,\"audio\":true},\"lines\":0,\"summary\":\"none\",\"audio\":18141,\"takes\":1,\"interrupted\":false}"
+    },
+    {
+      "name": "纪要 + 原音频都保存",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3ypri16iy5\",\"title\":\"都保存\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":2,\"summary\":\"done\",\"audio\":19200,\"takes\":1,\"interrupted\":false}"
+    },
+    {
+      "name": "不保存：记录与原音频都被删除",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "连点三次保存只产生一条记录",
+      "ok": true,
+      "detail": "共 4 条"
+    },
+    {
+      "name": "纪要失败时对话框明确说明，并承诺保留逐字稿",
+      "ok": true,
+      "detail": "逐字稿 1 段 · AI 纪要生成失败（HTTP 500）：会保存逐字稿，之后可重试生成"
+    },
+    {
+      "name": "失败的纪要状态被持久化（不把逐字稿当纪要）",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3yzhinbl98\",\"title\":\"纪要失败\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":1,\"summary\":\"failed\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
+    },
+    {
+      "name": "刷新后 5 条记录全部还在",
+      "ok": true,
+      "detail": "纪要失败:N, 重复保存:NA, 都保存:NA, 只存原音频:A, 只存纪要:N"
+    },
+    {
+      "name": "列表显示类型标签",
+      "ok": true,
+      "detail": "纪要 / 纪要 + 原音频 / 纪要 + 原音频 / 原音频 / 纪要"
+    },
+    {
+      "name": "纪要记录详情：显示 AI 纪要，没有播放器，写明未保存原音频",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "原音频记录：刷新后可回放（真实播放 1 秒）",
+      "ok": true,
+      "detail": "{\"duration\":3.6,\"currentTime\":0.926496,\"src\":\"blob:\"}"
+    },
+    {
+      "name": "原音频可下载，文件是有效 WebM",
+      "ok": true,
+      "detail": "{\"name\":\"yuliu-20261214-1006.webm\",\"bytes\":18141,\"ebml\":\"1a45dfa3\"}"
+    },
+    {
+      "name": "原音频记录不显示逐字稿",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "纪要+原音频记录：可回放",
+      "ok": true,
+      "detail": "{\"duration\":3.78,\"currentTime\":0.924574,\"src\":\"blob:\"}"
+    },
+    {
+      "name": "导出 Markdown 含标题、纪要和逐字稿",
+      "ok": true,
+      "detail": "yuliu-20261214-1006.md"
+    },
+    {
+      "name": "失败记录详情：提示失败原因并提供重试，逐字稿明确标注不是纪要",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重试后纪要生成并保存",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3yzhinbl98\",\"title\":\"纪要失败\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":1,\"summary\":\"done\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
+    },
+    {
+      "name": "改名后可按新标题搜索",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "搜索能命中逐字稿内容",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "按类型筛选“原音频”",
+      "ok": true,
+      "detail": "smxn3ymivl6vvd"
+    },
+    {
+      "name": "刷新后提示有中断的录音",
+      "ok": true,
+      "detail": "发现 1 条中断的录音，已保留在“最近记录”，请选择保存方式"
+    },
+    {
+      "name": "中断记录保留逐字稿和已写入的音频，状态为待选择",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3z6w9vbpeb\",\"title\":\"\",\"status\":\"pending\",\"keep\":{\"notes\":false,\"audio\":false},\"lines\":1,\"summary\":\"none\",\"audio\":14338,\"takes\":1,\"interrupted\":true}"
+    },
+    {
+      "name": "侧栏“最近记录”显示待处理数量",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "中断记录在选择前也能回放中断前的音频",
+      "ok": true,
+      "detail": "{\"duration\":2.94,\"currentTime\":0.925387,\"src\":\"blob:\"}"
+    },
+    {
+      "name": "保存对话框说明录音中断只保留到中断前",
+      "ok": true,
+      "detail": "14.0 KB · 00:03 · 录音中断，只保留到中断前已写入的部分"
+    },
+    {
+      "name": "中断记录选择“都保存”后成为正式记录",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3z6w9vbpeb\",\"title\":\"中断后恢复\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":1,\"summary\":\"none\",\"audio\":14338,\"takes\":1,\"interrupted\":true}"
+    },
+    {
+      "name": "空间不足：对话框警告音频未完整写入",
+      "ok": true,
+      "detail": "15.0 KB · 00:03 · ⚠ 空间不足，未完整写入存储；保存时会重试，也可先下载"
+    },
+    {
+      "name": "空间不足：提供“先下载原音频”",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "空间不足时仍能从内存下载完整原音频",
+      "ok": true,
+      "detail": "15393 B"
+    },
+    {
+      "name": "保存失败时给出明确原因且对话框不关闭（数据仍在）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "清理空间后重试保存成功，音频完整写入",
+      "ok": true,
+      "detail": "{\"id\":\"smxn3zbanp83q2\",\"title\":\"\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":1,\"summary\":\"done\",\"audio\":15393,\"takes\":1,\"interrupted\":false}"
+    },
+    {
+      "name": "重试写入的音频可回放",
+      "ok": true,
+      "detail": "{\"duration\":3.12,\"currentTime\":0.937303,\"src\":\"blob:\"}"
+    },
+    {
+      "name": "关闭后在新标签页打开，记录仍在（删除的那条不在）",
+      "ok": true,
+      "detail": "6 条"
+    },
+    {
+      "name": "手机宽度：历史详情与保存对话框无横向溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "没有任何请求发往付费服务（只有 mock-llm.test）",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "finishedAt": "2026-12-14T10:07:21.636Z",
+  "summary": {
+    "pass": 39,
+    "fail": 0
+  }
+}

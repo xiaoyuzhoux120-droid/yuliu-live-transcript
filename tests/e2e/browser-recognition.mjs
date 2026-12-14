@@ -94,6 +94,10 @@ assert.match(chatCalls[0].messages[0].content, /术语表[\s\S]*Kubernetes/, "�
 
 await page.click("#recordBtn");
 await page.waitForTimeout(300);
+// 录音结束会弹出“保存这次记录？”：选“只保存纪要”，演示不应覆盖已保存的记录
+await page.waitForSelector("#saveDialog:not([hidden])", { timeout: 5000 });
+await page.click("#saveConfirm");
+await page.waitForSelector("#saveDialog", { state: "hidden" });
 
 // 演示模式保持可用
 await page.click("#demoBtn");

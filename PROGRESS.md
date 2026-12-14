@@ -3,6 +3,78 @@
 > 这个文件记录“现在做到哪了、什么已验证、什么还没验证”。每次交付更新最上面一节。
 > 规则（Jimmy）：改动在独立分支；不改 main、不合并、不部署；不调用付费 API/算力；不提交真实录音、密钥；云端无法验证的标注【未实测】。
 
+## 2026-12-14 第三轮 · 可持久化历史记录 + 系统检查 · 同一分支 `fix/deliverable-local-asr`
+
+### 1. 可持久化历史记录（已实现，已验证）
+
+**存储方案**：IndexedDB 数据库 `yuliu-history`（`public/history-store.js`，无 DOM 依赖）。
+- `sessions` 表：一条记录 = 一次会话（标题、时间、时长、场景、逐字稿、纪要状态、保存选择、音频统计）。
+- `audio` 表：原音频按 `[会话, 录音段, 分块]` 存 Blob。录音时每 4 秒写一块，**大音频不进 localStorage**。
+- 旧版 localStorage 文字记录（`yuliu:sessions:v1`）首次打开自动迁移，迁移成功后删除旧键。
+- IndexedDB 打不开（部分隐私模式）时退回本页内存，并在保存对话框和历史里明确写“刷新即丢失”。
+
+**保存流程**：录音结束弹出“保存这次记录？”，**纪要与原音频独立勾选**：只存纪要 / 只存原音频 / 都存 / 都不存（“不保存”需再点一次确认），也可“稍后决定”（记录保留为“待选择”）。对话框写明保存位置（本浏览器 IndexedDB、当前网站专用、不上传）与已用/可用空间。默认只勾选纪要，记住上次选择。
+
+**纪要能力与边界**：沿用现有 `ai-engine.js` 的总结（任意 OpenAI 兼容接口，含本机 Ollama，无需付费服务）。**不把逐字稿冒充纪要**：没连文本模型时记录标“仅逐字稿·未生成纪要”，导出的 Markdown 写“未生成 AI 纪要，以下为逐字稿”；生成失败标“纪要失败·可重试”，保留逐字稿，详情页一键重试；页面关闭时纪要还在生成，重开后标为失败可重试。
+
+**历史列表**：时间、标题、类型标签（纪要 / 原音频 / 纪要+原音频 / 待选择）、时长、搜索（标题、纪要、逐字稿、译文、说话人名，多词同时命中）、类型筛选；详情页可改名、导出 Markdown/TXT/SRT、删除（二次确认，连同音频）、载入工作区继续录音。保存了原音频的记录可回放、下载（WebM；修正了 Chrome 录音无时长导致进度条拖不动的问题）；**没保存原音频的不显示播放器**，写“未保存原音频”。侧栏“最近记录”显示待选择数量。
+
+**边界处理**：
+| 情况 | 处理 |
+|---|---|
+| 录音中刷新 / 崩溃 / 关标签页 | 录音时逐字稿约 1.5 秒、音频每 4 秒写入草稿；重开后提示“发现 N 条中断的录音”，记录为“待选择·录音中断”，可回放中断前的音频再决定保存 |
+| 麦克风/共享断开 | 自动停止录音并弹出保存选择（原有断开检测 + 新流程） |
+| 存储空间不足 | 写音频失败时提示，录音继续、音频留在内存；保存对话框警告“未完整写入”，提供“先下载原音频”；保存失败时对话框不关闭、说明原因，清理空间后再点保存会重写全部音频 |
+| 重复保存 | 保存按钮进行中禁用，记录按会话 id 覆盖写，连点三次只有一条 |
+| 迟到的写入 | 写入前同步取快照、按队列串行写；删除后迟到的纪要结果不会把记录复活 |
+
+**测试中发现并修复的真实 bug**：切换会话（如载入历史后点“演示”）时，排队中的自动保存在执行时才读取全局状态，把新会话的 id 写成了一条空的“已保存”记录。改为排队前同步取快照（`takeSnapshot`），`tests/ux/workspace-ux.e2e.mjs` 覆盖。
+
+### 2. 其它功能检查与修复
+
+| 优先级 | 问题（证据） | 影响 | 处理 |
+|---|---|---|---|
+| P0 已修 | **Whisper 中文输出繁体**：上一轮真实链路 base 中文 CER 严格 54.5% vs 简繁归一 18.2%；中英混合 42.1% vs 5.3% | 用户看到繁体，错字率被放大 30–40 个百分点 | 识别结果默认转简体（opencc-js t2cn，本站托管约 110 KB，首次用到才加载；设置里可关；选 English 时不转）。**真实模型重跑**（`docs/evidence/real-asr-chain-simplified.json`）：页面字幕严格口径 = 简繁归一口径；tiny 中文 63.6%→22.7%，tiny/base 中英混合均 5.3% |
+| P1 已修 | **手机端没有“最近记录”入口**（≤900px 时侧栏导航整体隐藏，新浏览器测试点不到按钮） | 手机上无法查看历史 | 窄屏在顶栏显示“最近记录”按钮（含待选择数） |
+| P0 未修 | **纯中文准确率仍不达标**：简体化后 tiny 22.7%、base 18.2–27.3%（两次运行，分段不同），目标 ≤15%；Paraformer 同音频 4.5% | 中文会议错字多 | 建议本机服务上游换 Paraformer / SenseVoice（sherpa-onnx 支持），中英混合再评估；需要在 Mac 上实测后定，本轮未改 |
+| P1 未修 | **分段切开句子**：JFK 片段在 “Americans / ask not” 处被切开，tiny 识别成 “American S-not” | 句首/句尾丢字 | 建议用现有 `bench:segmentation` 对停顿阈值、最短段长做参数扫描，再加 0.3 s 重叠 |
+| P1 未修 | **开麦→首条字幕 3.5–5.9 s**（本轮 base 实测），瓶颈是等停顿分段 + 推理 | 实时感弱 | 建议先出“识别中”占位（已有）+ 段内流式（需换流式模型，较大改动） |
+| P1 未修 | **文本模型设置刷新后丢失**（provider / 接口 / 模型名都在内存里） | 重开页面后在历史里“重试纪要”要先重新填设置 | 建议只把不含密钥的设置（provider、接口、模型名、运行模式）存 localStorage，Key 仍只在内存；涉及之前的安全结论，先给建议 |
+| P2 观察 | 长录音：草稿写入随逐字稿增长，5000 段（约 4–5 小时）单次写约 11 ms（2000 段 4.9 ms），异步写入，不卡界面；内存里原音频约 22 MB/小时 | 可接受 | 暂不改；超长会议可改为增量写 |
+| — 未实测 | 真实 Ollama 翻译/纪要、真实麦克风/系统音频、Safari/Firefox 的 IndexedDB 配额与 `audio/mp4` 回放、Metal | — | 见下方“未实测” |
+
+### 第三轮新增 / 修改文件
+
+- 新增 `public/history-store.js`、`tests/history-store.test.mjs`（9 项，fake-indexeddb）、`tests/e2e/history.mjs`（39 项浏览器端到端）、`scripts/eval/rescore-simplified.mjs`
+- 修改 `public/transcript.js`（历史记录、保存对话框、原音频录制、繁→简）、`app/app/transcript.html`（历史抽屉、保存对话框、繁简开关、手机入口）、`scripts/vendor-local-asr.mjs`（复制 t2cn 转换表）、`.gitignore`、`package.json`（`opencc-js` 移到 dependencies；devDependency `fake-indexeddb` 6.2.9；`test:history`；`test:browser` 加入历史测试）
+- 适配新流程的旧测试：`tests/dom/transcript.test.ts`、`tests/helpers/workspace.ts`、`tests/ux/workspace-ux.e2e.mjs`、`tests/browser-smoke.mjs`、`tests/browser/transcript-regression.cjs`、`tests/e2e/browser-recognition.mjs`、`tests/e2e/local-asr.mjs`（本机服务返回繁体，断言字幕为简体）
+- 证据：`docs/evidence/history-e2e.json`、`docs/evidence/history-mobile.png`、`docs/evidence/simplified-rescore.json`、`docs/evidence/real-asr-chain-simplified.{json,log}`
+- 文档：README、`docs/隐私说明.md`、本文件
+
+### 第三轮验证（全部实际运行）
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+npm run test:browser          # 含新的 tests/e2e/history.mjs
+npm run test:e2e
+npm run test:history          # 单独跑历史记录端到端，输出 docs/evidence/history-e2e.json
+node scripts/eval/rescore-simplified.mjs --out docs/evidence/simplified-rescore.json
+YULIU_SHERPA_MODEL_DIR=/tmp/sherpa-onnx-whisper-tiny,/tmp/sherpa-onnx-whisper-base YULIU_SHERPA_PYTHON=… \
+  node tests/e2e/real-asr-chain.mjs --out docs/evidence/real-asr-chain-simplified.json
+```
+
+结果：lint（0 警告）/ typecheck / build 通过；`npm test` 149/149（Vitest 60 + node:test 89）；`test:browser` 8 个脚本中 7 个通过（历史记录 39/39），`real-asr-chain` 在全量运行中因未设模型目录跳过、单独带模型运行通过；`test:e2e` 24/24；真实 Whisper tiny/base 链路通过。
+
+历史记录端到端覆盖（真实 Chromium、真实 IndexedDB、真实 MediaRecorder；假麦克风播放仓库内合成音频，识别用模拟 SpeechRecognition，纪要用模拟接口）：三种保存组合 + 不保存；刷新后与关闭后新标签页打开都能恢复；原音频真实播放 1 秒、下载为有效 WebM；导出 Markdown；纪要失败→保存逐字稿→重试成功并持久化；连点三次保存只一条；录音中刷新→中断恢复→回放→保存；模拟存储空间不足→下载→保存失败提示→清理后重试成功；改名、搜索、类型筛选、删除；手机宽度无横向溢出；全程无页面错误或 CSP 违规。
+
+### 未实测 / 未完成
+
+- 【未实测】真实麦克风、真实系统音频/混音录到的原音频；Safari（录 `audio/mp4`）与 Firefox 的回放、IndexedDB 配额与“防止浏览器自动清理”授权；iOS 后台/锁屏时的录音中断；Metal。
+- 【未实测】真实 Ollama 生成纪要（测试用的是模拟接口）。
+- 录音中刷新时，最后约 1.5 秒的逐字稿、最后不到 4 秒的音频可能丢失（写入间隔）。
+- 历史只在当前浏览器；换浏览器/设备不同步，清除网站数据会一并删除（对话框和历史里已写明）。
+- “继续录音”产生的多段原音频分开保存和回放（第 1 段、第 2 段），没有拼接成一个文件。
+
 ## 2026-12-14 第二轮验收 · 同一分支 `fix/deliverable-local-asr`
 
 第一轮里有几条结论证据不足，本轮逐条核实。详细数据和原始记录见 [docs/测试与验收.md](docs/测试与验收.md)。

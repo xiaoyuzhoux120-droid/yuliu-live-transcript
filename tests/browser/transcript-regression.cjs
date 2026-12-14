@@ -186,6 +186,9 @@ const tests = {
     await wait(2300);
     await page.evaluate(() => window.__sr.emit("A", true));
     await page.click("#recordBtn");
+    // 录音结束弹出保存选择（历史记录功能）；要继续录音先选“稍后决定”
+    await page.waitForSelector("#saveDialog:not([hidden])", { timeout: 5000 });
+    await page.click("#saveLater");
     await wait(1200);
     await page.click("#recordBtn");
     await wait(300);

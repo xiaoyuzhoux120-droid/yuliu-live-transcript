@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-14T09:51:46.580Z",
+  "source": "docs/evidence/real-asr-chain.json（2026-12-14T05:34:08.006Z 真实模型输出）",
+  "converter": "opencc-js 1.4.2 t2cn",
+  "rows": [
+    {
+      "model": "sherpa-onnx-whisper-tiny",
+      "file": "mixed-zh-en.wav",
+      "kind": "chain",
+      "metric": "MER",
+      "before": 0.05263157894736842,
+      "after_t": 0.05263157894736842,
+      "convertedText": "今天的会议我们讨论Release Land周五之前完成报告",
+      "after_tw": 0.05263157894736842,
+      "after_hk": 0.05263157894736842,
+      "original": "今天的会议我们讨论Release Land周五之前完成报告"
+    },
+    {
+      "model": "sherpa-onnx-whisper-tiny",
+      "file": "mixed-zh-en.wav",
+      "kind": "wholeFile",
+      "metric": "MER",
+      "before": 0,
+      "after_t": 0,
+      "convertedText": "今天的会议我们讨论Release plan周五之前完成报告",
+      "after_tw": 0,
+      "after_hk": 0,
+      "original": "今天的会议我们讨论Release plan周五之前完成报告"
+    },
+    {
+      "model": "sherpa-onnx-whisper-tiny",
+      "file": "zh-plan.wav",
+      "kind": "chain",
+      "metric": "CER",
+      "before": 0.6363636363636364,
+      "after_t": 0.22727272727272727,
+      "convertedText": "我们今天确认放不计划,再一部有产品团队整理反馈",
+      "after_tw": 0.22727272727272727,
+      "after_hk": 0.22727272727272727,
+      "original": "我們今天確認放不計劃,再一部有產品團隊整理反饋"
+    },
+    {
+      "model": "sherpa-onnx-whisper-tiny",
+      "file": "zh-plan.wav",
+      "kind": "wholeFile",
+      "metric": "CER",
+      "before": 0.6363636363636364,
+      "after_t": 0.22727272727272727,
+      "convertedText": "我们今天确认放不计划,再一部有产品团队整理反馈",
+      "after_tw": 0.22727272727272727,
+      "after_hk": 0.22727272727272727,
+      "original": "我們今天確認放不計畫,再一部有產品團隊整理反饋"
+    },
+    {
+      "model": "sherpa-onnx-whisper-base",
+      "file": "mixed-zh-en.wav",
+      "kind": "chain",
+      "metric": "MER",
+      "before": 0.42105263157894735,
+      "after_t": 0.05263157894736842,
+      "convertedText": "今天会议我们讨论Release plan周五之前完成报告",
+      "after_tw": 0.05263157894736842,
+      "after_hk": 0.05263157894736842,
+      "original": "今天會議我們討論Release plan週五之前完成報告"
+    },
+    {
+      "model": "sherpa-onnx-whisper-base",
+      "file": "mixed-zh-en.wav",
+      "kind": "wholeFile",
+      "metric": "MER",
+      "before": 0.42105263157894735,
+      "after_t": 0.05263157894736842,
+      "convertedText": "今天会议我们讨论Release Plan周五之前完成报告",
+      "after_tw": 0.05263157894736842,
+      "after_hk": 0.05263157894736842,
+      "original": "今天會議我們討論Release Plan週五之前完成報告"
+    },
+    {
+      "model": "sherpa-onnx-whisper-base",
+      "file": "zh-plan.wav",
+      "kind": "chain",
+      "metric": "CER",
+      "before": 0.5454545454545454,
+      "after_t": 0.18181818181818182,
+      "convertedText": "我们今天确认发布计划 再一步由产品团对整理访问",
+      "after_tw": 0.18181818181818182,
+      "after_hk": 0.18181818181818182,
+      "original": "我們今天確認發布計劃 再一步由產品團對整理訪問"
+    },
+    {
+      "model": "sherpa-onnx-whisper-base",
+      "file": "zh-plan.wav",
+      "kind": "wholeFile",
+      "metric": "CER",
+      "before": 0.5454545454545454,
+      "after_t": 0.18181818181818182,
+      "convertedText": "我们今天确认发布计划 下一步有产品团对整理访问",
+      "after_tw": 0.18181818181818182,
+      "after_hk": 0.18181818181818182,
+      "original": "我們今天確認發布計劃 下一步有產品團對整理訪問"
+    },
+    {
+      "model": "sherpa-onnx-whisper-small",
+      "file": "mixed-zh-en.wav",
+      "kind": "chain",
+      "metric": "MER",
+      "before": 0.3157894736842105,
+      "after_t": 0,
+      "convertedText": "今天的会议我们讨论Release Plan周五之前完成报告",
+      "after_tw": 0,
+      "after_hk": 0,
+      "original": "今天的會議我們討論Release Plan周五之前完成報告"
+    },
+    {
+      "model": "sherpa-onnx-whisper-small",
+      "file": "mixed-zh-en.wav",
+      "kind": "wholeFile",
+      "metric": "MER",
+      "before": 0.05263157894736842,
+      "after_t": 0.05263157894736842,
+      "convertedText": "明天的会议我们讨论Release Plan周五之前完成报告",
+      "after_tw": 0.05263157894736842,
+      "after_hk": 0.05263157894736842,
+      "original": "明天的会议我们讨论Release Plan周五之前完成报告"
+    },
+    {
+      "model": "sherpa-onnx-whisper-small",
+      "file": "zh-plan.wav",
+      "kind": "chain",
+      "metric": "CER",
+      "before": 0.6363636363636364,
+      "after_t": 0.36363636363636365,
+      "convertedText": "我们今天确认放不急化,三一不由产品团队整理访匮",
+      "after_tw": 0.36363636363636365,
+      "after_hk": 0.36363636363636365,
+      "original": "我們今天確認放不急化,三一不由產品團隊整理訪匱"
+    },
+    {
+      "model": "sherpa-onnx-whisper-small",
+      "file": "zh-plan.wav",
+      "kind": "wholeFile",
+      "metric": "CER",
+      "before": 0.6818181818181818,
+      "after_t": 0.36363636363636365,
+      "convertedText": "我们今天确认放不急划在一部有产品团队整理访问",
+      "after_tw": 0.36363636363636365,
+      "after_hk": 0.36363636363636365,
+      "original": "我們今天確認放不急劃在一部有產品團隊整理訪問"
+    }
+  ]
+}

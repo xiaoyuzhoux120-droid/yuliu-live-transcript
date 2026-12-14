@@ -64,10 +64,8 @@ let searchQuery = "";
 let searchCursor = -1;
 let autosaveTimer = null;
 let sideTimer = null;
-let autosaveEnabled = readPref("yuliu:autosave", "1") === "1";
+let lastSummaryError = "";
 const armedActions = new Map();
-const HISTORY_KEY = "yuliu:sessions:v1";
-const HISTORY_LIMIT = 60;
 const scenePresets = {
   meeting: {},
   class: { 1: ["老师", "Teacher"], 2: ["学生", "Student"] },
@@ -1029,7 +1027,7 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
       }
     }
     cloudFailureStreak = 0;
-    text = String(text || "").trim();
+    text = await simplifyChinese(String(text || "").trim());
     // 静音段常被 Whisper 类模型“幻听”成“谢谢观看”等套话，丢弃
     if (text && !Speech.isLikelyHallucination(text)) addLine(text, "", speaker, capturedAt, segmentEngine); // translation continues in the background
   } catch (error) {
@@ -1045,6 +1043,47 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
     $("#recorder").classList.remove("transcribing");
     setInterim("");
   }
+}
+
+// ---------------------------------------------------------------------------
+// 繁→简：Whisper 自动识别中文时经常输出繁体（实测 tiny/base/small 都会），
+// 严格口径下字错率因此多出 30–40 个百分点。默认把识别结果统一成简体，可在设置里关闭。
+// 转换表 opencc-js t2cn（本站托管，约 110 KB），第一次用到时才加载。
+// ---------------------------------------------------------------------------
+let simplifier = null;
+let simplifierLoading = null;
+
+function simplifiedEnabled() {
+  return readPref("yuliu:simplified", "1") === "1" && $("#sourceLang")?.value !== "en-US";
+}
+
+function loadSimplifier() {
+  if (simplifier) return Promise.resolve(simplifier);
+  if (!simplifierLoading) {
+    simplifierLoading = new Promise((resolve) => {
+      const ready = () => {
+        try {
+          simplifier = window.OpenCC?.Converter({ from: "t", to: "cn" }) || null;
+        } catch {
+          simplifier = null;
+        }
+        resolve(simplifier);
+      };
+      if (window.OpenCC) return ready();
+      const script = document.createElement("script");
+      script.src = "/vendor/opencc/t2cn.js?v=1.4.2";
+      script.onload = ready;
+      script.onerror = () => { simplifierLoading = null; resolve(null); }; // 加载失败：保持原文，不影响识别
+      document.head.append(script);
+    });
+  }
+  return simplifierLoading;
+}
+
+async function simplifyChinese(text) {
+  if (!text || !simplifiedEnabled() || !/[\u3400-\u9fff]/.test(text)) return text;
+  const convert = await loadSimplifier();
+  return convert ? convert(text) : text;
 }
 
 function failCloudTranscription(message) {
@@ -1227,6 +1266,7 @@ async function startRecording() {
     } else {
       speechConfig.failed = false;
       segmentEngine = engine;
+      if (simplifiedEnabled()) loadSimplifier(); // 提前加载转换表，第一段出字时不用等
       recognitionMode = "cloud"; // 分段录音流水线（云端与本地共用）
       const where = engine === "cloud" ? "" : t("，音频不离开本机", ", audio stays on this device");
       startSession(`${engineName(engine)} ${t("识别中，按说话停顿自动断句", "transcribing, segments at natural pauses")}${where}`);
@@ -1234,6 +1274,10 @@ async function startRecording() {
       startCloudSegment();
     }
     scheduleSoundCheck();
+    // 同时录一份完整原音频，并把会话写成草稿：录音中刷新/崩溃也能在“最近记录”里找回
+    sessionDecided = false;
+    startAudioCapture(stream);
+    writeDraft("recording");
   } catch (error) {
     stopAudioMeter();
     releaseCapture();
@@ -1267,10 +1311,29 @@ async function stopRecording() {
   } finally {
     transitioning = false;
   }
-  saveCurrentSession();
+  await settleAfterRecording();
   updateSideSoon();
   await translator.flush();
   if (lines.length) await summarize();
+}
+
+/** 录音结束：有内容就转为“待选择”草稿并弹出保存选择；没有任何内容则撤掉本次草稿 */
+async function settleAfterRecording() {
+  if (isDemoSession || !historyStore) return;
+  const hasAudio = sessionAudio.takes.some((take) => take.bytes > 0) || (sessionAudio.storedTakes || []).length > 0;
+  if (lines.length || hasAudio) {
+    await writeDraft("pending");
+    openSaveDialog(sessionId);
+    return;
+  }
+  const id = sessionId;
+  await queueHistoryWrite(async () => {
+    const record = await historyStore.get(id);
+    if (!record || record.status !== "recording") return;
+    if (record.keep.notes || record.keep.audio) await historyStore.put({ ...record, status: "saved" });
+    else await historyStore.delete(id);
+  }).catch(reportStorageError);
+  if (sessionPersist === "draft") sessionPersist = "none";
 }
 
 async function finishRecording() {
@@ -1300,6 +1363,7 @@ async function finishRecording() {
   }
   await transcriptionQueue;
   if (recognition === endingRecognition) recognition = null;
+  await stopAudioCapture();
   releaseCapture(); // 也会停掉 mediaStream 的音轨
   stopAudioMeter();
   mediaStream = null;
@@ -1350,16 +1414,19 @@ async function summarize() {
   } else {
     restoreSummary("working");
     let summary = null;
+    let failure = "";
     try {
       summary = await summarizer.summarize(textConfig, lines);
     } catch (error) {
+      failure = error?.message || String(error);
       if (generation === summaryGeneration) reportModelError(error);
     }
     if (generation !== summaryGeneration) return;
     lastSummary = summary;
+    lastSummaryError = summary ? "" : (failure || t("模型没有返回内容", "The model returned nothing"));
     restoreSummary(summary ? "done" : "failed");
   }
-  scheduleAutosave();
+  persistSummaryState();
 }
 
 function restoreSummary(state) {
@@ -1576,7 +1643,8 @@ function saveSettings() {
 
 // ---------------------------------------------------------------------------
 // Workspace UX: sessions & local history, export, search, editing, captions.
-// Transcripts stay in this browser only; audio and API keys are never stored.
+// Sessions (notes and, if the user chooses, original audio) stay in this browser's
+// IndexedDB only; API keys are never stored.
 // ---------------------------------------------------------------------------
 
 const emptyStateHtml = $("#transcript").innerHTML;
@@ -1871,29 +1939,74 @@ $("#statsBox").addEventListener("click", (event) => {
   if (line) lineElementFor(line)?.scrollIntoView({ block: "center", behavior: "smooth" });
 });
 
-// --- Sessions & local history ----------------------------------------------
+// --- Sessions & persistent history -------------------------------------------
+// 存储：public/history-store.js（IndexedDB）。文字记录与原音频分开保存，用户每次录音结束后
+// 自己选择“纪要 / 原音频 / 都保存 / 都不保存”。录音期间会把逐字稿和音频分块临时写进
+// 同一个数据库作为草稿（防止崩溃、刷新、断电丢失），选择之后按选择保留或删除。
 
-function readHistory() {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || "[]");
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
+const HistoryLib = window.YuliuHistory;
+let historyStore = null;
+let historyReady = null;
+let historyWrites = Promise.resolve();
+// 当前会话在存储里的状态：none 未写入 / draft 草稿（录音中或待选择）/ saved 已按选择保存
+let sessionPersist = "none";
+let sessionKeep = { notes: false, audio: false };
+let sessionDecided = false; // 用户是否已对当前内容做过选择（包括“不保存”）
+let sessionTitleText = "";
+let sessionAudio = { takes: [] }; // 本页内存中的原音频副本（写入存储失败时仍可下载）
+let audioCapture = null;
+let historyFilter = { query: "", kind: "all" };
+let historyDetailId = "";
+const summaryRetrying = new Set();
+const objectUrls = new Set();
+
+function initHistory() {
+  if (!HistoryLib) return Promise.resolve(null);
+  historyReady = HistoryLib.openStore().then(async (store) => {
+    historyStore = store;
+    const records = await store.list();
+    const changed = HistoryLib.recoverOnLoad(records);
+    for (const record of changed) {
+      // 草稿里的音频统计只更新到最后一次写草稿；按实际写入的分块重新统计
+      if (record.interrupted) {
+        const stats = await store.audioStats(record.id).catch(() => []);
+        record.audio.takes = stats.map((stat) => {
+          const old = record.audio.takes.find((take) => take.take === stat.take) || {};
+          return { ...stat, durationMs: Math.max(old.durationMs || 0, stat.chunks * (TUNING.audioChunkMs || AUDIO_CHUNK_MS)), complete: false };
+        });
+      }
+      await store.put(record).catch(() => {});
+    }
+    const interrupted = changed.filter((record) => record.interrupted && record.status === "pending").length;
+    // 存储不可用（store.kind === "memory"）不在启动时弹提示，保存对话框和“最近记录”里会明确写出
+    if (interrupted) toast(t(`发现 ${interrupted} 条中断的录音，已保留在“最近记录”，请选择保存方式`, `${interrupted} interrupted recording(s) kept in Recent sessions; choose what to keep.`));
+    else if (store.migrated) toast(t(`已把 ${store.migrated} 条旧记录迁移到新的历史记录`, `Migrated ${store.migrated} older sessions`));
+    updateHistoryBadge(records);
+    return store;
+  }).catch((error) => {
+    toast(t(`历史记录不可用：${error?.message || error}`, `History unavailable: ${error?.message || error}`));
+    return null;
+  });
+  return historyReady;
 }
 
-function writeHistory(list) {
-  let next = list.slice(0, HISTORY_LIMIT);
-  while (next.length) {
-    try {
-      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-      return true;
-    } catch {
-      next = next.slice(0, -1); // quota exceeded: drop the oldest session and retry
-    }
-  }
-  try { window.localStorage.removeItem(HISTORY_KEY); } catch { /* ignore */ }
-  return false;
+function queueHistoryWrite(task) {
+  const run = historyWrites.then(task, task);
+  historyWrites = run.catch(() => {});
+  return run;
+}
+
+function updateHistoryBadge(records) {
+  const pending = records.filter((record) => record.status === "pending").length;
+  const badge = $("#historyBadge");
+  if (!badge) return;
+  badge.hidden = !pending;
+  badge.textContent = String(pending);
+  badge.title = t(`${pending} 条记录待选择保存方式`, `${pending} session(s) need a save choice`);
+}
+
+function refreshHistoryBadge() {
+  historyStore?.list().then(updateHistoryBadge).catch(() => {});
 }
 
 function sceneName(value) {
@@ -1906,9 +2019,14 @@ function sessionTitle(createdAt = sessionCreatedAt, sceneValue = scene) {
   return `${when} · ${sceneName(sceneValue)}`;
 }
 
+function displayTitle(record) {
+  return record.title || sessionTitle(record.createdAt, record.scene);
+}
+
 // Sessions saved before the structured summary existed stored { state, text }.
 function normalizeStoredSummary(summary) {
   if (!summary) return null;
+  if (summary.state !== undefined && "data" in summary) return summary.state === "done" ? normalizeStoredSummary(summary.data) : null;
   if (Array.isArray(summary.key_points)) return summary;
   if (summary.text) return { title: "", summary: summary.text, key_points: [], decisions: [], action_items: [], open_questions: [] };
   return null;
@@ -1918,9 +2036,15 @@ function summaryPlainText(summary) {
   return AI.summaryToText(normalizeStoredSummary(summary));
 }
 
+function currentSummaryRecord() {
+  const state = summaryState === "idle" ? "none" : summaryState;
+  return { state, data: state === "done" ? lastSummary : null, error: state === "failed" ? lastSummaryError : "", updatedAt: Date.now() };
+}
+
 function snapshotSession() {
   return {
     id: sessionId,
+    title: sessionTitleText,
     createdAt: sessionCreatedAt,
     updatedAt: Date.now(),
     scene,
@@ -1934,12 +2058,91 @@ function snapshotSession() {
   };
 }
 
+/** 当前会话 → 存储记录。status/keep 由调用方决定 */
+// 注意：快照必须在排队写入之前同步取好，否则写入执行时全局状态可能已经切到下一个会话
+function takeSnapshot() {
+  return { snap: snapshotSession(), summary: currentSummaryRecord() };
+}
+
+function sessionRecord(status, keep, previous = null, taken = takeSnapshot()) {
+  const { snap, summary } = taken;
+  const keepNotes = status !== "saved" || keep.notes;
+  return {
+    ...(previous || {}),
+    ...snap,
+    status,
+    keep,
+    lines: keepNotes ? snap.lines : [],
+    summary: keepNotes ? summary : { state: "none" },
+    audio: previous?.audio || { takes: [] },
+    interrupted: false,
+  };
+}
+
+/** 自动保存：录音中写草稿；已保存“纪要”的会话同步后续校对；其它情况不写 */
 function saveCurrentSession() {
   window.clearTimeout(autosaveTimer);
-  if (!autosaveEnabled || isDemoSession || !lines.length) return;
-  const list = readHistory().filter((item) => item.id !== sessionId);
-  list.unshift(snapshotSession());
-  if (!writeHistory(list)) toast(t("浏览器存储空间不足，记录未能保存，请先导出", "Browser storage is full. Export this transcript to keep it."));
+  if (!historyStore || isDemoSession) return Promise.resolve();
+  if (recording) return writeDraft("recording");
+  if (sessionPersist === "draft" && (lines.length || sessionAudio.takes.length)) return writeDraft("pending");
+  if (sessionPersist === "saved" && sessionKeep.notes && lines.length) {
+    const id = sessionId;
+    const taken = takeSnapshot();
+    return queueHistoryWrite(async () => {
+      const previous = await historyStore.get(id);
+      if (!previous || previous.status !== "saved") return;
+      await historyStore.put({ ...sessionRecord("saved", previous.keep, previous, taken), title: previous.title });
+    }).catch(reportStorageError);
+  }
+  return Promise.resolve();
+}
+
+function writeDraft(status) {
+  if (!historyStore || isDemoSession) return Promise.resolve();
+  const id = sessionId;
+  const taken = takeSnapshot();
+  const titleText = sessionTitleText;
+  const audioTakes = sessionAudio.takes.map((take) => ({ ...take }));
+  return queueHistoryWrite(async () => {
+    const previous = await historyStore.get(id);
+    const keep = previous?.keep || sessionKeep;
+    const record = sessionRecord(status, keep, previous, taken);
+    record.title = previous?.title || titleText;
+    record.audio = { takes: await audioTakesFor(id, previous, audioTakes) };
+    await historyStore.put(record);
+    if (sessionId === id && sessionPersist !== "saved") sessionPersist = "draft";
+    if (sessionId === id && status === "recording") sessionPersist = "draft";
+  }).catch(reportStorageError);
+}
+
+/** 合并存储里的分块统计与内存里的时长/完整性信息 */
+async function audioTakesFor(id, previous, memoryTakes = id === sessionId ? sessionAudio.takes : []) {
+  const stats = historyStore ? await historyStore.audioStats(id).catch(() => []) : [];
+  const known = new Map((previous?.audio?.takes || []).map((take) => [take.take, take]));
+  const memory = new Map(memoryTakes.map((take) => [take.take, take]));
+  const takes = new Set([...stats.map((s) => s.take), ...memory.keys()]);
+  return [...takes].sort((a, b) => a - b).map((number) => {
+    const stat = stats.find((s) => s.take === number) || { bytes: 0, chunks: 0 };
+    const mem = memory.get(number);
+    const old = known.get(number) || {};
+    return {
+      take: number,
+      mime: mem?.mime || stat.mime || old.mime || "audio/webm",
+      bytes: stat.bytes,
+      chunks: stat.chunks,
+      durationMs: mem?.durationMs || old.durationMs || 0,
+      complete: mem ? !mem.recording && !mem.writeFailed : old.complete !== false,
+    };
+  });
+}
+
+let lastStorageToast = 0;
+function reportStorageError(error) {
+  if (Date.now() - lastStorageToast < 8000) return;
+  lastStorageToast = Date.now();
+  toast(error?.quota
+    ? t("浏览器存储空间不足：记录暂存在本页，请导出或在“最近记录”里删除旧录音后重试", "Browser storage is full. The session is kept on this page; export it or delete old recordings and retry.")
+    : t(`保存记录失败：${error?.message || error}`, `Could not save: ${error?.message || error}`));
 }
 
 function scheduleAutosave() {
@@ -1947,24 +2150,310 @@ function scheduleAutosave() {
   autosaveTimer = window.setTimeout(saveCurrentSession, 1500);
 }
 
+// --- Original audio capture -------------------------------------------------
+
+const AUDIO_CHUNK_MS = 4000;
+
+function audioRecordingType() {
+  if (!window.MediaRecorder) return "";
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  return candidates.find((type) => MediaRecorder.isTypeSupported?.(type)) || "";
+}
+
+/** 录音开始时同时录一份完整原音频；每 4 秒写一块到存储，崩溃时已写部分仍在 */
+function startAudioCapture(stream) {
+  audioCapture = null;
+  if (isDemoSession || !stream || !window.MediaRecorder) return;
+  const existing = Math.max(-1, ...sessionAudio.takes.map((take) => take.take), ...(sessionAudio.storedTakes || []));
+  const take = { take: existing + 1, mime: audioRecordingType() || "audio/webm", chunks: [], bytes: 0, startedAt: Date.now(), durationMs: 0, recording: true, writeFailed: false };
+  let recorder;
+  try {
+    recorder = new MediaRecorder(stream, { ...(audioRecordingType() ? { mimeType: audioRecordingType() } : {}), audioBitsPerSecond: 48000 });
+  } catch {
+    return;
+  }
+  take.mime = recorder.mimeType || take.mime;
+  recorder.__yuliuSessionAudio = true; // 与分段识别用的录音器区分（测试也靠它区分）
+  const id = sessionId;
+  let seq = 0;
+  let writes = Promise.resolve();
+  const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+  recorder.ondataavailable = (event) => {
+    if (!event.data?.size) return;
+    const blob = event.data;
+    const index = seq++;
+    take.chunks.push(blob);
+    take.bytes += blob.size;
+    take.durationMs = Date.now() - take.startedAt;
+    if (!historyStore || take.writeFailed) return;
+    writes = writes.then(() => historyStore.appendAudioChunk({ sessionId: id, take: take.take, seq: index, blob, mime: take.mime })).catch((error) => {
+      take.writeFailed = true;
+      toast(error?.quota
+        ? t("存储空间不足：原音频无法继续写入浏览器存储，录音仍在内存中，结束后可直接下载", "Storage is full: audio is no longer written to browser storage. It is kept in memory; download it after stopping.")
+        : t("原音频写入失败，结束后请直接下载", "Could not store audio; download it after stopping."));
+    });
+  };
+  recorder.onerror = () => { take.writeFailed = true; };
+  try {
+    recorder.start(TUNING.audioChunkMs || AUDIO_CHUNK_MS);
+  } catch {
+    return;
+  }
+  sessionAudio.takes.push(take);
+  audioCapture = { recorder, take, stopped, flush: () => writes };
+}
+
+async function stopAudioCapture() {
+  const capture = audioCapture;
+  audioCapture = null;
+  if (!capture) return;
+  if (capture.recorder.state !== "inactive") {
+    try { capture.recorder.stop(); } catch { /* already stopped */ }
+    await Promise.race([capture.stopped, sleep(3000)]);
+  }
+  await capture.flush();
+  capture.take.recording = false;
+  capture.take.durationMs = Date.now() - capture.take.startedAt;
+}
+
+function takeBlob(take) {
+  return new Blob(take.chunks, { type: take.mime });
+}
+
+function audioExtension(mime) {
+  if (/mp4|m4a|aac/.test(mime)) return "m4a";
+  if (/ogg/.test(mime)) return "ogg";
+  if (/wav/.test(mime)) return "wav";
+  return "webm";
+}
+
+function audioFileName(record, take, count) {
+  const base = fileName(record, "x").replace(/\.x$/, "");
+  return `${base}${count > 1 ? `-${take.take + 1}` : ""}.${audioExtension(take.mime || "")}`;
+}
+
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/** 重新写入内存里的音频（之前因空间不足失败时，用户清理空间后可重试） */
+async function rewriteAudioFromMemory(takes, id) {
+  for (const take of takes) {
+    if (!take.writeFailed) continue;
+    for (const [seq, blob] of take.chunks.entries()) await historyStore.appendAudioChunk({ sessionId: id, take: take.take, seq, blob, mime: take.mime });
+    take.writeFailed = false;
+  }
+}
+
+// --- Save dialog ------------------------------------------------------------
+
+let saveTargetId = "";
+let saveInFlight = false;
+
+function readSaveChoice() {
+  try {
+    const value = JSON.parse(readPref("yuliu:saveChoice", "") || "null");
+    if (value && typeof value === "object") return { notes: Boolean(value.notes), audio: Boolean(value.audio) };
+  } catch { /* ignore */ }
+  return { notes: true, audio: false };
+}
+
+/** 录音结束（或打开一条“待选择”记录）时弹出：纪要与原音频分别勾选 */
+async function openSaveDialog(targetId = sessionId) {
+  saveTargetId = targetId;
+  const record = historyStore ? await historyStore.get(targetId) : null;
+  const isCurrent = targetId === sessionId;
+  const choice = record && (record.keep.notes || record.keep.audio) ? record.keep : readSaveChoice();
+  $("#saveNotes").checked = choice.notes;
+  $("#saveAudio").checked = choice.audio;
+  $("#saveTitle").value = record?.title || (isCurrent ? sessionTitleText : "") || (isCurrent && summaryState === "done" && lastSummary?.title) || "";
+  $("#saveTitle").placeholder = record ? displayTitle(record) : sessionTitle();
+  $("#saveDialog").dataset.target = targetId;
+  $("#saveDialog").hidden = false;
+  await updateSaveDialog();
+  $("#saveConfirm").focus();
+}
+
+function closeSaveDialog() {
+  $("#saveDialog").hidden = true;
+  saveTargetId = "";
+}
+
+async function updateSaveDialog() {
+  if ($("#saveDialog").hidden || !saveTargetId) return;
+  const id = saveTargetId;
+  const isCurrent = id === sessionId;
+  const record = historyStore ? await historyStore.get(id) : null;
+  if (id !== saveTargetId) return;
+  const lineCount = isCurrent ? lines.length : (record?.lines.length || 0);
+  const summary = isCurrent ? currentSummaryRecord() : (record?.summary || { state: "none" });
+  const notesCopy = {
+    done: t("AI 纪要已生成", "AI summary ready"),
+    working: t("AI 纪要生成中…保存后会自动补上", "Summarizing… it will be added once ready"),
+    nomodel: t("未连接文本模型，暂无 AI 纪要：只会保存逐字稿，之后可在“最近记录”里生成纪要", "No text model connected: only the transcript is saved; generate the summary later from Recent sessions"),
+    failed: t(`AI 纪要生成失败${summary.error ? `（${summary.error}）` : ""}：会保存逐字稿，之后可重试生成`, `Summary failed${summary.error ? ` (${summary.error})` : ""}: the transcript is saved and you can retry later`),
+    none: t("尚未生成 AI 纪要：会保存逐字稿，之后可生成", "No AI summary yet: the transcript is saved; generate it later"),
+  }[summary.state] || "";
+  $("#saveNotesInfo").textContent = lineCount ? `${t(`逐字稿 ${lineCount} 段`, `${lineCount} transcript segments`)} · ${notesCopy}` : t("没有识别到文字", "No transcript text");
+  $("#saveNotes").disabled = !lineCount;
+  if (!lineCount) $("#saveNotes").checked = false;
+
+  const takes = isCurrent ? await audioTakesFor(id, record) : (record?.audio.takes || []);
+  const memoryTakes = isCurrent ? sessionAudio.takes : [];
+  const bytes = Math.max(takes.reduce((sum, take) => sum + take.bytes, 0), memoryTakes.reduce((sum, take) => sum + take.bytes, 0));
+  const failed = memoryTakes.some((take) => take.writeFailed);
+  const incomplete = !isCurrent && takes.some((take) => !take.complete);
+  const duration = Math.round(Math.max(...takes.map((take) => take.durationMs), ...memoryTakes.map((take) => take.durationMs), 0) / 1000);
+  let audioInfo = bytes ? `${HistoryLib.formatBytes(bytes)}${takes.length > 1 ? ` · ${t(`${takes.length} 段录音`, `${takes.length} takes`)}` : ""}${duration ? ` · ${formatClock(duration)}` : ""}` : t("本次没有录到原音频（演示模式或浏览器不支持录音）", "No audio was captured (demo mode or recording unsupported)");
+  if (failed) audioInfo += ` · ${t("⚠ 空间不足，未完整写入存储；保存时会重试，也可先下载", "⚠ not fully stored (storage full); saving retries, or download first")}`;
+  if (incomplete) audioInfo += ` · ${t("录音中断，只保留到中断前已写入的部分", "interrupted: only the part written before the interruption is kept")}`;
+  $("#saveAudioInfo").textContent = audioInfo;
+  $("#saveAudio").disabled = !bytes;
+  if (!bytes) $("#saveAudio").checked = false;
+  $("#saveAudioDownload").hidden = !(isCurrent && memoryTakes.some((take) => take.bytes));
+
+  const estimate = await HistoryLib.estimate();
+  const where = historyStore?.kind === "memory"
+    ? t("⚠ 浏览器存储不可用：只保存在本页内存，刷新即丢失", "⚠ Browser storage unavailable: kept in this page's memory only")
+    : t("保存位置：本浏览器的 IndexedDB（当前网站专用，不上传服务器）。清除浏览器网站数据会一并删除。", "Saved in this browser's IndexedDB for this site only; nothing is uploaded. Clearing site data deletes it.");
+  $("#saveWhere").textContent = estimate ? `${where} ${t(`已用 ${HistoryLib.formatBytes(estimate.usage)}，约可用 ${HistoryLib.formatBytes(estimate.available)}`, `Used ${HistoryLib.formatBytes(estimate.usage)}, about ${HistoryLib.formatBytes(estimate.available)} free`)}` : where;
+  syncSaveButtons();
+}
+
+function syncSaveButtons() {
+  const any = $("#saveNotes").checked || $("#saveAudio").checked;
+  $("#saveConfirm").disabled = saveInFlight || !any;
+  $("#saveConfirm").textContent = saveInFlight ? t("正在保存…", "Saving…") : t("保存所选", "Save selected");
+  $("#saveDiscard").disabled = saveInFlight;
+}
+
+async function confirmSave() {
+  if (saveInFlight || !saveTargetId) return; // 连点“保存”只写一次
+  const keep = { notes: $("#saveNotes").checked, audio: $("#saveAudio").checked };
+  if (!keep.notes && !keep.audio) return;
+  saveInFlight = true;
+  syncSaveButtons();
+  const id = saveTargetId;
+  const title = $("#saveTitle").value.trim();
+  try {
+    await applySaveChoice(id, keep, title);
+    writePref("yuliu:saveChoice", JSON.stringify(keep));
+    closeSaveDialog();
+    toast(keep.notes && keep.audio ? t("纪要和原音频已保存到本浏览器，可在“最近记录”查看", "Notes and audio saved in this browser (Recent sessions)") : keep.notes ? t("纪要已保存到本浏览器，可在“最近记录”查看", "Notes saved in this browser (Recent sessions)") : t("原音频已保存到本浏览器，可在“最近记录”查看", "Audio saved in this browser (Recent sessions)"));
+  } catch (error) {
+    $("#saveError").hidden = false;
+    $("#saveError").textContent = error?.quota
+      ? t("保存失败：浏览器存储空间不足。可先“下载原音频”或导出文字，或在“最近记录”里删除旧录音后再点保存重试（数据仍在本页）。", "Save failed: storage is full. Download the audio or export the text, or delete old recordings and retry (data is still on this page).")
+      : t(`保存失败：${error?.message || error}。数据仍在本页，可重试。`, `Save failed: ${error?.message || error}. Data is still on this page; retry.`);
+  } finally {
+    saveInFlight = false;
+    syncSaveButtons();
+    refreshHistoryAfterChange();
+  }
+}
+
+async function applySaveChoice(id, keep, title) {
+  await historyWrites; // 等草稿写完，避免旧草稿覆盖保存结果
+  const isCurrent = id === sessionId;
+  const taken = isCurrent ? takeSnapshot() : null;
+  const memoryTakes = isCurrent ? sessionAudio.takes : [];
+  await queueHistoryWrite(async () => {
+    const previous = await historyStore.get(id);
+    if (isCurrent && keep.audio) await rewriteAudioFromMemory(memoryTakes, id);
+    let record;
+    if (isCurrent) {
+      record = sessionRecord("saved", keep, previous, taken);
+    } else {
+      if (!previous) throw new Error(t("记录已不存在", "Session no longer exists"));
+      record = { ...previous, status: "saved", keep, interrupted: previous.interrupted };
+      if (!keep.notes) { record.lines = []; record.summary = { state: "none" }; }
+    }
+    record.title = title || previous?.title || "";
+    if (keep.audio) {
+      record.audio = { takes: await audioTakesFor(id, previous, memoryTakes) };
+    } else {
+      await historyStore.deleteAudio(id);
+      record.audio = { takes: [] };
+    }
+    await historyStore.put(record);
+  });
+  if (isCurrent) {
+    sessionPersist = "saved";
+    sessionKeep = keep;
+    sessionDecided = true;
+    sessionTitleText = title || sessionTitleText;
+    if (!keep.audio) sessionAudio = { takes: [] };
+  }
+}
+
+async function discardFromDialog() {
+  if (saveInFlight || !saveTargetId) return;
+  const id = saveTargetId;
+  if (!confirmByRepeat(`discard:${id}`, t("再次点击“不保存”：将删除这次的逐字稿草稿和原音频（页面上的文字保留到新建记录前）", "Click again: the stored draft and audio will be deleted (on-screen text stays until a new session)"))) return;
+  await historyWrites;
+  await queueHistoryWrite(() => historyStore.delete(id)).catch(reportStorageError);
+  if (id === sessionId) {
+    sessionPersist = "none";
+    sessionKeep = { notes: false, audio: false };
+    sessionDecided = true;
+    sessionAudio = { takes: [] };
+  }
+  closeSaveDialog();
+  toast(t("未保存：草稿和原音频已删除", "Not saved: draft and audio deleted"));
+  refreshHistoryAfterChange();
+}
+
+function laterFromDialog() {
+  closeSaveDialog();
+  toast(t("已暂存为“待选择”，可在“最近记录”里决定是否保存", "Kept as pending; decide later in Recent sessions"));
+  refreshHistoryBadge();
+}
+
+$("#saveNotes").onchange = syncSaveButtons;
+$("#saveAudio").onchange = syncSaveButtons;
+$("#saveConfirm").onclick = confirmSave;
+$("#saveDiscard").onclick = discardFromDialog;
+$("#saveLater").onclick = laterFromDialog;
+$("#saveAudioDownload").onclick = () => {
+  const record = { createdAt: sessionCreatedAt };
+  sessionAudio.takes.filter((take) => take.bytes).forEach((take) => downloadBlob(takeBlob(take), audioFileName(record, take, sessionAudio.takes.length)));
+};
+
+// --- Session lifecycle ------------------------------------------------------
+
 function resetTranscriptView() {
   $("#transcript").innerHTML = emptyStateHtml;
   $("#chips").innerHTML = initialChipsHtml;
   applyUiLanguage();
 }
 
+function hasUndecidedContent() {
+  return !isDemoSession && !sessionDecided && sessionPersist === "none" && lines.length > 0;
+}
+
 /** Starts a blank session. Returns false if the user still has to confirm discarding unsaved text. */
 function startNewSession({ force = false } = {}) {
   if (recording) { toast(t("请先结束当前录音", "Stop the current recording first")); return false; }
-  if (lines.length && !isDemoSession) {
-    if (autosaveEnabled) saveCurrentSession();
-    else if (!force && !confirmByRepeat("new", t("当前记录未保存（自动保存已关闭），再次点击将清空", "This session is not saved (auto-save is off). Click again to discard it."))) return false;
-  }
+  if (!force && hasUndecidedContent() && !confirmByRepeat("new", t("当前内容尚未保存，再次点击将清空（可先点“导出”）", "This session is not saved. Click again to discard it (export first if needed)."))) return false;
+  if (sessionPersist !== "none") saveCurrentSession();
+  if (!$("#saveDialog").hidden && saveTargetId === sessionId) closeSaveDialog();
   resetTranscript();
   sessionId = newSessionId();
   sessionCreatedAt = Date.now();
   isDemoSession = false;
   speakerNames = {};
+  sessionPersist = "none";
+  sessionKeep = { notes: false, audio: false };
+  sessionDecided = false;
+  sessionTitleText = "";
+  sessionAudio = { takes: [] };
   $("#timer").textContent = "00:00";
   rebuildSpeakerButtons(2);
   resetTranscriptView();
@@ -1972,15 +2461,22 @@ function startNewSession({ force = false } = {}) {
   return true;
 }
 
-function loadSession(id) {
+async function loadSession(id) {
   if (recording) return toast(t("请先结束当前录音", "Stop the current recording first"));
-  const session = readHistory().find((item) => item.id === id);
+  await historyReady;
+  const session = await historyStore?.get(id);
   if (!session) return toast(t("找不到这条记录", "Session not found"));
+  if (!session.lines.length) return toast(t("这条记录只保存了原音频，没有文字可载入", "This session has audio only; there is no text to load"));
   if (session.id !== sessionId && !startNewSession()) return;
   resetTranscript();
   sessionId = session.id;
   sessionCreatedAt = session.createdAt;
   isDemoSession = false;
+  sessionPersist = session.status === "saved" ? "saved" : "draft";
+  sessionKeep = session.keep;
+  sessionDecided = session.status === "saved";
+  sessionTitleText = session.title || "";
+  sessionAudio = { takes: [], storedTakes: session.audio.takes.map((take) => take.take) };
   scene = session.scene || "meeting";
   $("#sceneSelect").value = scene;
   if (session.sourceLang) $("#sourceLang").value = session.sourceLang;
@@ -1990,7 +2486,7 @@ function loadSession(id) {
     if (session.targetLang !== "off") $("#targetLang").value = session.targetLang;
   }
   speakerNames = session.speakerNames || {};
-  lines = (session.lines || []).map((line, index) => ({ ...line, id: String(line.id || `h${index}`), at: line.at ?? secondsFromStamp(line.time) }));
+  lines = session.lines.map((line, index) => ({ ...line, id: String(line.id || `h${index}`), at: line.at ?? secondsFromStamp(line.time) }));
   elapsedOffset = (session.duration || 0) * 1000;
   rebuildSpeakerButtons(Math.max(2, session.speakerCount || 2, ...lines.map((line) => line.speaker)));
   render();
@@ -1999,74 +2495,321 @@ function loadSession(id) {
   $("#statusText").textContent = t("已打开历史记录", "Session opened");
   $("#statusSub").textContent = t(`共 ${lines.length} 段 · 点击“继续录音”可接着记录`, `${lines.length} segments · press Record again to continue`);
   $("#recordLabel").textContent = t("继续录音", "Record again");
-  lastSummary = normalizeStoredSummary(session.summary);
-  restoreSummary(lastSummary ? "done" : "none");
+  lastSummary = session.summary.state === "done" ? normalizeStoredSummary(session.summary.data) : null;
+  lastSummaryError = session.summary.error || "";
+  restoreSummary(lastSummary ? "done" : (session.summary.state === "failed" ? "failed" : "none"));
   closeHistory();
 }
 
-function renderHistory() {
-  const list = readHistory();
-  $("#autosaveToggle").checked = autosaveEnabled;
-  if (!list.length) {
-    $("#historyList").innerHTML = `<div class="history-empty">${autosaveEnabled ? t("还没有记录。开始录音后会自动保存在这里。", "No sessions yet. Recordings are saved here automatically.") : t("自动保存已关闭。", "Auto-save is off.")}</div>`;
+// --- Summary retry for stored sessions -------------------------------------
+
+async function retrySummaryFor(id) {
+  if (summaryRetrying.has(id)) return;
+  if (id === sessionId && lines.length) {
+    summarize();
+    renderHistoryDetail(id);
     return;
   }
-  $("#historyList").innerHTML = list.map((item) => {
-    const first = item.lines?.[0]?.text || "";
-    const starred = (item.lines || []).filter((line) => line.starred).length;
-    return `<div class="history-item${item.id === sessionId ? " current" : ""}" data-id="${escapeHtml(item.id)}">
-      <strong>${escapeHtml(sessionTitle(item.createdAt, item.scene))}</strong>
-      <div class="meta">${formatClock(item.duration || 0)} · ${t(`${item.lines?.length || 0} 段`, `${item.lines?.length || 0} segments`)}${starred ? ` · ★ ${starred}` : ""}${item.summary ? ` · ${t("含摘要", "summary")}` : ""}${item.id === sessionId ? ` · ${t("当前", "current")}` : ""}</div>
-      <div class="preview">${escapeHtml(first)}</div>
-      <div class="history-actions"><button type="button" data-history="open">${t("打开", "Open")}</button><button type="button" data-history="export">${t("导出 Markdown", "Export Markdown")}</button><button type="button" class="danger" data-history="delete">${t("删除", "Delete")}</button></div>
+  const record = await historyStore.get(id);
+  if (!record?.lines.length) return toast(t("这条记录没有逐字稿，无法生成纪要", "No transcript to summarize"));
+  const textConfig = { ...textModelConfig(), summaryInstruction: "" };
+  if (!AI.canUseTextModel(textConfig)) {
+    toast(t("还没有连接文本模型：请在“模型设置”里选择 Ollama（本机免费）或其它文本模型后重试", "No text model: pick Ollama (local, free) or another text model in Model settings, then retry"));
+    return;
+  }
+  summaryRetrying.add(id);
+  await historyStore.patch(id, (current) => ({ ...current, summary: { state: "working", data: null, error: "" } })).catch(reportStorageError);
+  renderHistoryDetail(id);
+  let summary = null;
+  let error = "";
+  try {
+    summary = await summarizer.summarize(textConfig, record.lines);
+  } catch (caught) {
+    error = caught?.message || String(caught);
+  }
+  summaryRetrying.delete(id);
+  await historyStore.patch(id, (current) => ({ ...current, summary: summary ? { state: "done", data: summary, error: "", updatedAt: Date.now() } : { state: "failed", data: null, error: error || t("模型没有返回内容", "The model returned nothing"), updatedAt: Date.now() } })).catch(reportStorageError);
+  toast(summary ? t("纪要已生成并保存", "Summary generated and saved") : t(`纪要生成失败：${error || "模型没有返回内容"}；逐字稿仍保留，可再次重试`, `Summary failed: ${error || "empty response"}; transcript kept, retry anytime`));
+  refreshHistoryAfterChange();
+}
+
+/** 当前会话纪要完成/失败后，同步到存储（草稿或已保存纪要的记录） */
+function persistSummaryState() {
+  if (!historyStore || isDemoSession) return;
+  if (sessionPersist === "draft" || (sessionPersist === "saved" && sessionKeep.notes)) {
+    const id = sessionId;
+    const summary = currentSummaryRecord();
+    queueHistoryWrite(() => historyStore.patch(id, (current) => (current.status === "saved" && !current.keep.notes ? current : { ...current, summary }))).catch(reportStorageError).then(() => {
+      updateSaveDialog();
+      if (!$("#historyDrawer").hidden) refreshHistoryAfterChange();
+    });
+  } else {
+    updateSaveDialog();
+  }
+}
+
+// --- History drawer ---------------------------------------------------------
+
+function kindLabel(kind) {
+  return { notes: t("纪要", "Notes"), audio: t("原音频", "Audio"), both: t("纪要 + 原音频", "Notes + audio"), pending: t("待选择保存方式", "Needs a choice") }[kind];
+}
+
+function summaryBadge(record) {
+  if (!record.keep.notes && record.status === "saved") return "";
+  return {
+    done: "",
+    working: t("纪要生成中", "summarizing"),
+    failed: t("纪要失败·可重试", "summary failed · retry"),
+    nomodel: t("仅逐字稿·未生成纪要", "transcript only · no summary"),
+    none: t("仅逐字稿·未生成纪要", "transcript only · no summary"),
+  }[record.summary.state] || "";
+}
+
+function formatDateTime(value) {
+  return new Date(value).toLocaleString(uiLanguage === "zh" ? "zh-CN" : "en-US", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function revokeObjectUrls() {
+  objectUrls.forEach((url) => URL.revokeObjectURL(url));
+  objectUrls.clear();
+}
+
+async function renderHistory() {
+  await historyReady;
+  revokeObjectUrls();
+  historyDetailId = "";
+  $("#historyDetail").hidden = true;
+  $("#historyListView").hidden = false;
+  const listEl = $("#historyList");
+  if (!historyStore) {
+    listEl.innerHTML = `<div class="history-empty">${t("浏览器存储不可用，历史记录无法使用。", "Browser storage is unavailable.")}</div>`;
+    return;
+  }
+  const all = await historyStore.list();
+  updateHistoryBadge(all);
+  const list = HistoryLib.filterRecords(all, historyFilter);
+  const totalBytes = all.reduce((sum, record) => sum + (record.keep.audio || record.status !== "saved" ? record.audio.bytes : 0), 0);
+  const estimate = await HistoryLib.estimate();
+  $("#historyStorage").textContent = historyStore.kind === "memory"
+    ? t("⚠ 浏览器存储不可用：记录只在本页内存中，刷新即丢失。", "⚠ Browser storage unavailable: sessions live in this page only.")
+    : `${t("保存位置：本浏览器 IndexedDB（当前网站专用，不上传）", "Stored in this browser's IndexedDB (this site only, never uploaded)")} · ${t(`${all.length} 条，原音频 ${HistoryLib.formatBytes(totalBytes)}`, `${all.length} sessions, audio ${HistoryLib.formatBytes(totalBytes)}`)}${estimate ? ` · ${t(`约可用 ${HistoryLib.formatBytes(estimate.available)}`, `about ${HistoryLib.formatBytes(estimate.available)} free`)}${estimate.persisted ? "" : t("（浏览器空间紧张时可能被清理）", " (may be evicted when the browser is low on space)")}` : ""}`;
+  $("#historyPersist").hidden = !estimate || estimate.persisted || historyStore.kind === "memory";
+  if (!list.length) {
+    listEl.innerHTML = `<div class="history-empty">${all.length ? t("没有匹配的记录。", "No matching sessions.") : t("还没有记录。每次录音结束后可选择保存纪要、原音频或都保存。", "No sessions yet. After each recording you choose to keep the notes, the audio, or both.")}</div>`;
+    return;
+  }
+  listEl.innerHTML = list.map((record) => {
+    const kind = HistoryLib.recordKind(record);
+    const preview = record.summary.state === "done" ? (record.summary.data?.summary || record.summary.data?.key_points?.[0] || "") : (record.lines[0]?.text || "");
+    const badge = summaryBadge(record);
+    return `<div class="history-item${record.id === sessionId ? " current" : ""}${kind === "pending" ? " pending" : ""}" data-id="${escapeHtml(record.id)}">
+      <button type="button" class="history-open" data-history="detail"><strong>${escapeHtml(displayTitle(record))}</strong>
+      <span class="meta">${escapeHtml(formatDateTime(record.createdAt))} · ${formatClock(record.duration || 0)}${record.lines.length ? ` · ${t(`${record.lines.length} 段`, `${record.lines.length} segments`)}` : ""}${record.id === sessionId ? ` · ${t("当前", "current")}` : ""}</span>
+      <span class="tags"><span class="tag kind-${kind}">${kindLabel(kind)}</span>${HistoryLib.hasPlayableAudio(record) ? `<span class="tag">▶ ${HistoryLib.formatBytes(record.audio.bytes)}</span>` : ""}${badge ? `<span class="tag warn">${badge}</span>` : ""}${record.interrupted ? `<span class="tag warn">${t("录音中断", "interrupted")}</span>` : ""}</span>
+      ${preview ? `<span class="preview">${escapeHtml(preview)}</span>` : ""}</button>
     </div>`;
   }).join("");
 }
 
+async function renderHistoryDetail(id) {
+  await historyReady;
+  const record = await historyStore?.get(id);
+  if (!record) { toast(t("找不到这条记录", "Session not found")); return renderHistory(); }
+  revokeObjectUrls();
+  historyDetailId = id;
+  $("#historyListView").hidden = true;
+  const box = $("#historyDetail");
+  box.hidden = false;
+  const kind = HistoryLib.recordKind(record);
+  const summaryHtml = (() => {
+    if (record.status === "saved" && !record.keep.notes) return `<p class="muted">${t("这条记录只保存了原音频，没有保存纪要和逐字稿。", "Audio only: no notes or transcript were kept.")}</p>`;
+    const state = summaryRetrying.has(id) ? "working" : record.summary.state;
+    if (state === "done") return `<h4>${escapeHtml(record.summary.data?.title || t("AI 纪要", "AI summary"))}</h4><div class="summary-rich">${renderSummary(normalizeStoredSummary(record.summary.data))}</div>`;
+    const copy = {
+      working: t("纪要生成中…", "Summarizing…"),
+      failed: t(`纪要生成失败${record.summary.error ? `：${record.summary.error}` : ""}。逐字稿已保留，可重试。`, `Summary failed${record.summary.error ? `: ${record.summary.error}` : ""}. The transcript is kept; retry anytime.`),
+      nomodel: t("没有 AI 纪要（录音时未连接文本模型）。下面是逐字稿，不是纪要。", "No AI summary (no text model was connected). Below is the transcript, not a summary."),
+      none: t("还没有 AI 纪要。下面是逐字稿，不是纪要。", "No AI summary yet. Below is the transcript, not a summary."),
+    }[state];
+    return `<p class="muted${state === "failed" ? " warn" : ""}">${escapeHtml(copy || "")}</p>${state !== "working" && record.lines.length ? `<button type="button" class="tool" data-detail="summarize">${state === "failed" ? t("重试生成纪要", "Retry summary") : t("生成纪要", "Generate summary")}</button>` : ""}`;
+  })();
+  const takes = record.audio.takes.filter((take) => take.bytes > 0);
+  const audioHtml = HistoryLib.hasPlayableAudio(record) || (record.status !== "saved" && takes.length)
+    ? `<div class="audio-takes">${takes.map((take) => `<div class="audio-take" data-take="${take.take}"><span>${takes.length > 1 ? t(`第 ${take.take + 1} 段`, `Take ${take.take + 1}`) : t("原音频", "Audio")} · ${HistoryLib.formatBytes(take.bytes)}${take.durationMs ? ` · ${formatClock(Math.round(take.durationMs / 1000))}` : ""}${take.complete ? "" : ` · ${t("中断前部分", "partial")}`}</span><audio controls preload="metadata"></audio><button type="button" class="tool" data-detail="download-audio" data-take="${take.take}">${t("下载", "Download")}</button></div>`).join("")}</div>${record.status !== "saved" ? `<p class="muted">${t("这是录音草稿，尚未确认保存。", "This is an unconfirmed draft.")}</p>` : ""}`
+    : `<p class="muted">${t("未保存原音频，无法回放。", "Audio was not kept, so there is nothing to play.")}</p>`;
+  const transcriptHtml = record.lines.length
+    ? `<div class="detail-lines">${record.lines.slice(0, 200).map((line) => `<p><span>${escapeHtml(line.time || "")}</span> <b>${escapeHtml(sessionLabelFor(record, line.speaker))}</b> ${escapeHtml(line.text || "")}${line.translation ? `<br><i>${escapeHtml(line.translation)}</i>` : ""}</p>`).join("")}${record.lines.length > 200 ? `<p class="muted">${t(`…共 ${record.lines.length} 段，完整内容请载入工作区或导出`, `…${record.lines.length} segments in total; load or export for all`)}</p>` : ""}</div>`
+    : "";
+  box.innerHTML = `
+    <button type="button" class="link-btn" data-detail="back">← ${t("返回列表", "Back to list")}</button>
+    <div class="detail-title"><h3 id="detailTitle">${escapeHtml(displayTitle(record))}</h3><button type="button" class="tool" data-detail="rename">${t("改名", "Rename")}</button></div>
+    <div class="meta">${escapeHtml(formatDateTime(record.createdAt))} · ${formatClock(record.duration || 0)} · <span class="tag kind-${kind}">${kindLabel(kind)}</span>${record.interrupted ? ` · <span class="tag warn">${t("录音中断后恢复", "recovered after interruption")}</span>` : ""}</div>
+    <div class="meta">${t("保存位置：本浏览器 IndexedDB · 最后更新", "Stored in this browser's IndexedDB · updated")} ${escapeHtml(formatDateTime(record.updatedAt))}</div>
+    ${record.status !== "saved" ? `<div class="detail-actions"><button type="button" class="primary-sm" data-detail="choose">${t("选择保存方式", "Choose what to keep")}</button><button type="button" class="tool danger" data-detail="delete">${t("丢弃", "Discard")}</button></div>` : ""}
+    <section><h4 class="sec">${t("纪要", "Notes")}</h4>${summaryHtml}</section>
+    <section><h4 class="sec">${t("原音频", "Audio")}</h4>${audioHtml}</section>
+    ${transcriptHtml ? `<section><h4 class="sec">${t("逐字稿", "Transcript")}</h4>${transcriptHtml}</section>` : ""}
+    <div class="detail-actions">
+      ${record.lines.length ? `<button type="button" class="tool" data-detail="load">${t("载入工作区", "Open in workspace")}</button><button type="button" class="tool" data-detail="export" data-format="md">${t("导出 Markdown", "Export Markdown")}</button><button type="button" class="tool" data-detail="export" data-format="txt">TXT</button><button type="button" class="tool" data-detail="export" data-format="srt">SRT</button>` : ""}
+      ${record.status === "saved" ? `<button type="button" class="tool danger" data-detail="delete">${t("删除", "Delete")}</button>` : ""}
+    </div>`;
+  if (takes.length) {
+    const stored = await historyStore.getAudio(id);
+    box.querySelectorAll(".audio-take").forEach((row) => {
+      const take = stored.find((item) => String(item.take) === row.dataset.take);
+      if (!take?.blob) return;
+      const url = URL.createObjectURL(take.blob);
+      objectUrls.add(url);
+      const audio = row.querySelector("audio");
+      fixWebmDuration(audio);
+      audio.src = url;
+    });
+  }
+}
+
+/** Chrome 的 MediaRecorder 生成的 webm 没有时长信息（duration=Infinity，进度条拖不动），跳到末尾让浏览器算出时长 */
+function fixWebmDuration(audio) {
+  audio.addEventListener("loadedmetadata", () => {
+    if (audio.duration !== Infinity) return;
+    const reset = () => {
+      if (audio.duration === Infinity) return;
+      audio.removeEventListener("durationchange", reset);
+      audio.currentTime = 0;
+    };
+    audio.addEventListener("durationchange", reset);
+    audio.currentTime = 1e101;
+  }, { once: true });
+}
+
+function renameRecord(id) {
+  const title = $("#detailTitle");
+  if (!title || title.querySelector("input")) return;
+  const input = document.createElement("input");
+  input.className = "rename-input";
+  input.maxLength = 120;
+  input.value = title.textContent;
+  title.replaceChildren(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (commit) => {
+    if (done) return;
+    done = true;
+    const value = input.value.trim();
+    if (commit && value) {
+      await queueHistoryWrite(() => historyStore.patch(id, { title: value })).catch(reportStorageError);
+      if (id === sessionId) sessionTitleText = value;
+      toast(t("已改名", "Renamed"));
+    }
+    renderHistoryDetail(id);
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); finish(true); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false); }
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
+function exportableSession(record) {
+  return { ...record, summary: record.summary?.state === "done" ? record.summary.data : null, summaryState: record.summary?.state };
+}
+
+async function deleteRecord(id) {
+  await historyWrites;
+  await queueHistoryWrite(() => historyStore.delete(id)).catch(reportStorageError);
+  if (id === sessionId) {
+    sessionPersist = "none";
+    sessionKeep = { notes: false, audio: false };
+    sessionDecided = true;
+    sessionAudio = { takes: [] };
+  }
+  toast(t("已删除（纪要与原音频一并删除）", "Deleted (notes and audio)"));
+  renderHistory();
+}
+
+$("#historyDetail").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-detail]");
+  if (!button) return;
+  const id = historyDetailId;
+  const action = button.dataset.detail;
+  if (action === "back") return renderHistory();
+  if (action === "rename") return renameRecord(id);
+  if (action === "summarize") return retrySummaryFor(id);
+  if (action === "load") return loadSession(id);
+  if (action === "choose") { closeHistory(); return openSaveDialog(id); }
+  if (action === "delete") {
+    if (confirmByRepeat(`delete:${id}`, t("再次点击确认删除：纪要、逐字稿和原音频都会删除", "Click again to delete notes, transcript and audio"))) await deleteRecord(id);
+    return;
+  }
+  const record = await historyStore.get(id);
+  if (!record) return;
+  if (action === "export") {
+    const session = exportableSession(record);
+    const format = button.dataset.format;
+    if (format === "md") download(buildMarkdown(session), fileName(session, "md"), "text/markdown");
+    if (format === "txt") download(buildPlainText(session), fileName(session, "txt"), "text/plain");
+    if (format === "srt") download(buildSrt(session), fileName(session, "srt"), "application/x-subrip");
+    toast(t("已导出", "Exported"));
+  }
+  if (action === "download-audio") {
+    const takes = await historyStore.getAudio(id);
+    const take = takes.find((item) => String(item.take) === button.dataset.take);
+    if (take?.blob) downloadBlob(take.blob, audioFileName(record, take, takes.length));
+  }
+});
+
+function refreshHistoryAfterChange() {
+  refreshHistoryBadge();
+  if ($("#historyDrawer").hidden) return;
+  if (historyDetailId) renderHistoryDetail(historyDetailId);
+  else renderHistory();
+}
+
 function openHistory() {
   saveCurrentSession();
-  renderHistory();
   $("#historyDrawer").hidden = false;
+  renderHistory();
   $("#historyClose").focus();
 }
 
 function closeHistory() {
   $("#historyDrawer").hidden = true;
+  revokeObjectUrls();
+  historyDetailId = "";
 }
 
 $("#historyClose").onclick = closeHistory;
 $("#historyDrawer").onclick = (event) => { if (event.target.id === "historyDrawer") closeHistory(); };
 $("#historyNew").onclick = () => { if (startNewSession()) { closeHistory(); toast(t("已新建记录", "New session started")); } };
-$("#newSessionBtn").onclick = () => { if (startNewSession()) toast(t("已新建记录，之前的内容在“最近记录”中", "New session started. The previous one is in Recent sessions.")); };
+$("#newSessionBtn").onclick = () => { if (startNewSession()) toast(t("已新建记录", "New session started")); };
 $("#historyList").onclick = (event) => {
   const button = event.target.closest("[data-history]");
   const item = event.target.closest(".history-item");
-  if (!button || !item) return;
-  const id = item.dataset.id;
-  if (button.dataset.history === "open") loadSession(id);
-  if (button.dataset.history === "export") {
-    const session = readHistory().find((entry) => entry.id === id);
-    if (session) download(buildMarkdown(session), fileName(session, "md"), "text/markdown");
-  }
-  if (button.dataset.history === "delete" && confirmByRepeat(`delete:${id}`, t("再次点击“删除”确认", "Click Delete again to confirm"))) {
-    writeHistory(readHistory().filter((entry) => entry.id !== id));
-    renderHistory();
-    toast(t("已删除", "Deleted"));
-  }
+  if (button && item) renderHistoryDetail(item.dataset.id);
 };
-$("#autosaveToggle").onchange = (event) => {
-  autosaveEnabled = event.target.checked;
-  writePref("yuliu:autosave", autosaveEnabled ? "1" : "0");
-  if (autosaveEnabled) saveCurrentSession();
+let historySearchTimer = null;
+$("#historySearch").addEventListener("input", (event) => {
+  historyFilter.query = event.target.value;
+  window.clearTimeout(historySearchTimer);
+  historySearchTimer = window.setTimeout(renderHistory, 150);
+});
+$("#historyKind").onchange = (event) => { historyFilter.kind = event.target.value; renderHistory(); };
+$("#historyPersist").onclick = async () => {
+  const granted = await navigator.storage?.persist?.().catch(() => false);
+  toast(granted ? t("已申请持久存储：浏览器空间紧张时不会自动清理这些记录", "Persistent storage granted") : t("浏览器未批准持久存储（通常需要先收藏或常用本站）", "The browser declined persistent storage"));
   renderHistory();
-  toast(autosaveEnabled ? t("已开启自动保存", "Auto-save on") : t("已关闭自动保存，已有记录不会删除", "Auto-save off. Existing sessions are kept."));
 };
-$("#historyClear").onclick = () => {
-  if (!readHistory().length) return;
-  if (!confirmByRepeat("clear", t("再次点击将永久删除全部本地记录", "Click again to permanently delete all local sessions"))) return;
-  try { window.localStorage.removeItem(HISTORY_KEY); } catch { /* ignore */ }
+$("#historyClear").onclick = async () => {
+  await historyReady;
+  if (!historyStore || !(await historyStore.list()).length) return;
+  if (!confirmByRepeat("clear", t("再次点击将永久删除全部记录（含原音频）", "Click again to permanently delete all sessions and audio"))) return;
+  await historyWrites;
+  await queueHistoryWrite(() => historyStore.clear()).catch(reportStorageError);
+  sessionPersist = "none";
+  sessionDecided = lines.length > 0;
+  sessionAudio = { takes: [] };
   renderHistory();
-  toast(t("已清空本地记录", "All local sessions deleted"));
+  toast(t("已清空全部记录", "All sessions deleted"));
 };
 
 // --- Export ----------------------------------------------------------------
@@ -2087,7 +2830,7 @@ function buildMarkdown(session) {
   const starred = session.lines.filter((line) => line.starred);
   const speakers = Array.from(new Set(session.lines.map((line) => line.speaker))).map((speaker) => sessionLabelFor(session, speaker));
   const parts = [
-    `# ${sessionTitle(session.createdAt, session.scene)}`,
+    `# ${session.title || sessionTitle(session.createdAt, session.scene)}`,
     "",
     `- ${t("时长", "Duration")}：${formatClock(session.duration || 0)}`,
     `- ${t("发言人", "Speakers")}：${speakers.join("、")}`,
@@ -2095,6 +2838,7 @@ function buildMarkdown(session) {
   ];
   const summary = summaryPlainText(session.summary);
   if (summary) parts.push("", `## ${t("摘要", "Summary")}`, "", summary);
+  else parts.push("", `> ${t("未生成 AI 纪要，以下为逐字稿。", "No AI summary was generated; the transcript follows.")}`);
   if (starred.length) parts.push("", `## ${t("重点标记", "Key moments")}`, "", ...starred.map((line) => `- **${line.time}** ${sessionLabelFor(session, line.speaker)}：${line.text}`));
   parts.push("", `## ${t("完整转写", "Full transcript")}`, "");
   session.lines.forEach((line) => {
@@ -2201,6 +2945,7 @@ document.addEventListener("fullscreenchange", () => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     if (!$("#captionView").hidden) return closeCaptions();
+    if (!$("#saveDialog").hidden) return laterFromDialog();
     if (!$("#historyDrawer").hidden) return closeHistory();
     if (!$("#exportMenu").hidden) return closeExportMenu();
     if ($("#modal").classList.contains("open")) return $("#modal").classList.remove("open");
@@ -2208,7 +2953,7 @@ document.addEventListener("keydown", (event) => {
   const target = event.target;
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   if (target.closest?.("input, textarea, select, [contenteditable=true]")) return;
-  if ($("#modal").classList.contains("open") || !$("#historyDrawer").hidden) return;
+  if ($("#modal").classList.contains("open") || !$("#historyDrawer").hidden || !$("#saveDialog").hidden) return;
   if (/^[1-9]$/.test(event.key) && Number(event.key) <= speakerCount) { selectSpeaker(Number(event.key)); return; }
   const key = event.key.toLowerCase();
   if (key === "m") markLatest();
@@ -2226,7 +2971,7 @@ $("#markBtn").onclick = markLatest;
 window.addEventListener("pagehide", saveCurrentSession);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveCurrentSession(); });
 window.addEventListener("beforeunload", (event) => {
-  if (recording || (lines.length && !isDemoSession && !autosaveEnabled)) {
+  if (recording || hasUndecidedContent()) {
     event.preventDefault();
     event.returnValue = "";
   }
@@ -2264,6 +3009,10 @@ if ($("#translateToggle")) {
   });
   setTranslation(readPref("yuliu:translate", "1") === "1", { save: false });
 }
+if ($("#simplifiedToggle")) {
+  $("#simplifiedToggle").checked = readPref("yuliu:simplified", "1") === "1";
+  $("#simplifiedToggle").onchange = (event) => writePref("yuliu:simplified", event.target.checked ? "1" : "0");
+}
 chooseProvider("deepseek");
 chooseSpeechProvider("openai");
 updateSpeechSupport();
@@ -2276,6 +3025,7 @@ $("#modal").onclick = (event) => { if (event.target.id === "modal") event.curren
 $("#saveBtn").onclick = saveSettings;
 $("#copyBtn").onclick = () => exportTranscript("copy");
 $("#historyBtn").onclick = openHistory;
+initHistory();
 
 if (!supportsNativeRecognition()) {
   $("#statusSub").textContent = t("当前浏览器需在模型设置中下载本地模型或配置云端语音识别", "Download a local model or configure cloud speech in Model settings");

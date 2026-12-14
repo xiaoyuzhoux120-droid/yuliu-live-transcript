@@ -15,6 +15,7 @@ const scripts = {
   "/transcript.js": await readFile(new URL("public/transcript.js", root), "utf8"),
   "/ai-engine.js": await readFile(new URL("public/ai-engine.js", root), "utf8"),
   "/speech-core.js": await readFile(new URL("public/speech-core.js", root), "utf8"),
+  "/history-store.js": await readFile(new URL("public/history-store.js", root), "utf8"),
 };
 
 const requests = [];
@@ -54,7 +55,8 @@ await page.evaluate(() => { document.querySelector("#targetLang").value = "en"; 
 await page.waitForFunction(() => document.querySelector(".translation")?.textContent === "EN single");
 const translateBody = requests[0];
 
-// 2) 演示 + 结束后自动总结
+// 2) 演示 + 结束后自动总结（上一步直接注入的句子不是录音产生的，没有保存选择；先清空，否则演示会要求确认丢弃）
+await page.evaluate(() => startNewSession({ force: true }));
 await page.click("#demoBtn");
 await page.waitForFunction(() => document.querySelector("#summaryTitle").textContent === "发布计划同步", null, { timeout: 15000 });
 const summaryHtml = await page.innerHTML("#summaryText");
