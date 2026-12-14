@@ -15,7 +15,7 @@
     "test": "vitest run && node --test tests/*.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:browser": "node tests/browser-smoke.mjs && node tests/browser/transcript-regression.cjs --fast && node tests/ux/workspace-ux.e2e.mjs && node tests/e2e/history.mjs && node tests/e2e/cloud-transcription.mjs && node tests/e2e/browser-recognition.mjs && node tests/e2e/local-asr.mjs && node tests/e2e/real-asr-chain.mjs",
+    "test:browser": "node tests/browser-smoke.mjs && node tests/browser/transcript-regression.cjs --fast && node tests/ux/workspace-ux.e2e.mjs && node tests/e2e/history.mjs && node tests/e2e/settings-persist.mjs && node tests/e2e/cloud-transcription.mjs && node tests/e2e/browser-recognition.mjs && node tests/e2e/local-asr.mjs && node tests/e2e/real-asr-chain.mjs",
     "bench": "node bench/render-bench.mjs",
     "bench:segmentation": "node scripts/bench/segmentation.mjs",
     "bench:ai": "node tests/bench-ai-cost.mjs",
@@ -25,7 +25,8 @@
     "test:real-asr": "node tests/e2e/real-asr-chain.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "db:generate": "drizzle-kit generate",
-    "test:history": "node tests/e2e/history.mjs --out docs/evidence/history-e2e.json"
+    "test:history": "node tests/e2e/history.mjs --out docs/evidence/history-e2e.json",
+    "test:settings": "node tests/e2e/settings-persist.mjs --out docs/evidence/settings-persist-e2e.json"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

@@ -93,7 +93,7 @@
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="dialog">
       <h2 id="modalTitle">语音与模型设置</h2>
-      <p>先选择语音转文字方式，再按需连接翻译与总结模型。密钥只保存在当前页面内存中，刷新即清除；语音 Key 会经本站转发给语音服务但不会被记录，文本模型 Key 由浏览器直接发送到你填写的接口。</p>
+      <p>先选择语音转文字方式，再按需连接翻译与总结模型。接口地址、模型名等非敏感设置会保存在本浏览器；密钥只保存在当前页面内存中，刷新即清除；语音 Key 会经本站转发给语音服务但不会被记录，文本模型 Key 由浏览器直接发送到你填写的接口。</p>
       <div class="settings-section-title">语音转文字</div>
       <div class="speech-grid">
         <div class="field"><label for="speechMode">识别方式</label><select class="select wide" id="speechMode"><option value="auto">自动选择</option><option value="browser">浏览器实时识别</option><option value="cloud">云端精准识别</option><option value="local">本地模型（免费·离线）</option><option value="localserver">本机语音服务（whisper.cpp 等）</option></select></div>
@@ -150,7 +150,8 @@
   <script src="/ai-engine.js?v=3"></script>
   <script src="/local-asr.js?v=2"></script>
   <script src="/history-store.js?v=1"></script>
-  <script src="/transcript.js?v=8"></script>
+  <script src="/settings-store.js?v=1"></script>
+  <script src="/transcript.js?v=9"></script>
   <script src="/local-models-ui.js?v=2"></script>
 </body>
 </html>

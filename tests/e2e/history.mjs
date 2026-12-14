@@ -280,16 +280,15 @@ await openDetail(page, bothId);
 }
 await page.click('[data-detail="back"]');
 
-// 失败纪要：重试（模型设置只存在页面内存里，刷新后需重新填写，与现有设计一致）
-await closeDrawer(page);
-await configure(page);
+// 失败纪要：刷新后直接重试（非敏感模型设置已持久化，不需要重新填写）
+check("刷新后文本模型设置仍在", await page.evaluate(() => config.provider === "custom" && config.endpoint === "https://mock-llm.test/v1/chat/completions" && config.model === "mock-model"));
 await openDetail(page, failId);
 {
   const text = await page.textContent("#historyDetail");
   check("失败记录详情：提示失败原因并提供重试，逐字稿明确标注不是纪要", /纪要生成失败/.test(text) && (await page.locator('[data-detail="summarize"]').count()) === 1);
   llmMode = "ok";
   await page.click('[data-detail="summarize"]');
-  await page.waitForFunction((id) => historyStore.get(id).then((r) => r.summary.state === "done"), failId, { timeout: 15000 }).catch(() => {});
+  for (let i = 0; i < 150 && (await page.evaluate((id) => historyStore.get(id), failId)).summary.state !== "done"; i += 1) await page.waitForTimeout(100);
   await page.waitForFunction(() => /确认周五发布/.test(document.querySelector("#historyDetail").textContent), null, { timeout: 5000 }).catch(() => {});
   const rec = (await records(page)).find((r) => r.id === failId);
   check("重试后纪要生成并保存", rec?.summary === "done", JSON.stringify(rec));

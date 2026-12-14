@@ -1,0 +1,100 @@
+{
+  "startedAt": "2026-12-14T17:45:32.196Z",
+  "chromium": "158.0.8127.88",
+  "cases": [
+    {
+      "name": "保存后写入 provider、接口、模型名、运行模式、本机服务地址",
+      "ok": true,
+      "detail": "{\"version\":1,\"text\":{\"provider\":\"custom\",\"endpoint\":\"https://mock-llm.test/v1/chat/completions\",\"model\":\"mock-model\",\"mode\":\"quality\"},\"speech\":{\"mode\":\"localserver\",\"provider\":\"openai\",\"model\":\"gpt-transcribe\",\"serverUrl\":\"http://127.0.0.1:18790/v1/audio/transcriptions\",\"serverModel\":\"whisper-small\"},\"savedAt\":1797270332705}"
+    },
+    {
+      "name": "重新打开后设置恢复到界面与内存配置",
+      "ok": true,
+      "detail": "{\"provider\":\"custom\",\"endpoint\":\"https://mock-llm.test/v1/chat/completions\",\"model\":\"mock-model\",\"mode\":\"quality\",\"endpointField\":\"https://mock-llm.test/v1/chat/completions\",\"active\":\"custom\",\"speechMode\":\"localserver\",\"serverUrl\":\"http://127.0.0.1:18790/v1/audio/transcriptions\",\"serverModel\":\"whisper-small\",\"badge\":\"本机语音服务 · 自定义 · 高质量\"}"
+    },
+    {
+      "name": "重开后无需重新设置，在历史详情重试纪要成功并保存",
+      "ok": true,
+      "detail": "state=done"
+    },
+    {
+      "name": "重试结果刷新后仍在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重试仍失败：给出原因、保留逐字稿、可再次重试",
+      "ok": true,
+      "detail": "[\"纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试\",{\"state\":\"failed\",\"data\":null,\"error\":\"HTTP 500\",\"updatedAt\":1797270334292},true] | 纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试 | 纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试"
+    },
+    {
+      "name": "API Key 不写入 localStorage（全部键值里都找不到）",
+      "ok": true,
+      "detail": "{\"version\":1,\"text\":{\"provider\":\"deepseek\",\"endpoint\":\"https://api.deepseek.com/chat/completions\",\"model\":\"deepseek-flash\",\"mode\":\"economy\"},\"speech\":{\"mode\":\"localserver\",\"provider\":\"openai\",\"model\":\"gpt-transcribe\",\"serverUrl\":\"http://127.0.0.1:18790/v1/audio/transcriptions\",\"serverModel\":\"whisper-small\"},\"savedAt\":1797270334704}"
+    },
+    {
+      "name": "保存提示说明 Key 只在内存、刷新后需重填",
+      "ok": true,
+      "detail": "设置已保存，刷新后仍保留；API Key 只在本页内存中，刷新后需重新填写 | 设置已保存，刷新后仍保留；API Key 只在本页内存中，刷新后需重新填写"
+    },
+    {
+      "name": "刷新后 Key 为空，provider 与模型名保留",
+      "ok": true,
+      "detail": "[\"\",\"\",\"deepseek\",\"deepseek-flash\"]"
+    },
+    {
+      "name": "缺 Key 时重试：不发请求，提示重填 Key 并打开设置",
+      "ok": true,
+      "detail": "请在“模型设置”里重新填写 DeepSeek API Key 后重试（为安全起见 Key 不会保存，刷新后需重填） | 请在“模型设置”里重新填写 DeepSeek API Key 后重试（为安全起见 Key 不会保存，刷新后需重填）"
+    },
+    {
+      "name": "重填 Key 后重试成功（请求带 Key，但 Key 仍未落盘）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "带 api_key 参数的接口地址不保存，提示刷新后需重填",
+      "ok": true,
+      "detail": "{\"version\":1,\"text\":{\"provider\":\"custom\",\"model\":\"mock-model\",\"mode\":\"economy\"},\"speech\":{\"mode\":\"localserver\",\"provider\":\"openai\",\"model\":\"gpt-transcribe\",\"serverUrl\":\"http://127.0.0.1:18790/v1/audio/transcriptions\",\"serverModel\":\"whisper-small\"},\"savedAt\":1797270336053}"
+    },
+    {
+      "name": "本次页面仍可使用该地址",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后接口地址回到该 provider 默认值，其它设置保留",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "坏配置迁移（损坏的 JSON）：清除坏数据、用默认设置、提示",
+      "ok": true,
+      "detail": "null | 已忽略 1 项无效或含凭据的已保存设置，请在“模型设置”中检查"
+    },
+    {
+      "name": "坏配置迁移（旧格式混入 Key 与非法地址）：保留有效字段，丢弃 Key/凭据地址/非本机地址并写回",
+      "ok": true,
+      "detail": "{\"version\":1,\"text\":{\"provider\":\"groq\",\"model\":\"llama-3.3-70b-versatile\"},\"speech\":{\"mode\":\"cloud\"},\"savedAt\":1797270336465} | {\"provider\":\"groq\",\"model\":\"llama-3.3-70b-versatile\",\"key\":\"\",\"endpoint\":\"https://api.groq.com/openai/v1/chat/completions\",\"serverUrl\":\"http://127.0.0.1:18790/v1/audio/transcriptions\",\"mode\":\"cloud\"} | 已忽略 4 项无效或含凭据的已保存设置，请在“模型设置”中检查"
+    },
+    {
+      "name": "存储不可用：设置本次仍生效，并明确提示刷新后需重新设置",
+      "ok": true,
+      "detail": "设置已应用，但浏览器存储不可用（可能是隐私模式或空间已满），刷新后需重新设置 | 设置已应用，但浏览器存储不可用（可能是隐私模式或空间已满），刷新后需重新设置"
+    },
+    {
+      "name": "全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "所有模型请求都被模拟（未访问真实服务）",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "pass": 18,
+    "fail": 0
+  }
+}

@@ -4,7 +4,7 @@ import { vi } from "vitest";
 
 const html = readFileSync(new URL("../../app/app/transcript.html", import.meta.url), "utf8");
 // Same order as the <script> tags in transcript.html: helpers first, then the workspace.
-const scripts = ["speech-core.js", "ai-engine.js", "history-store.js", "transcript.js"].map((name) => readFileSync(new URL(`../../public/${name}`, import.meta.url), "utf8"));
+const scripts = ["speech-core.js", "ai-engine.js", "history-store.js", "settings-store.js", "transcript.js"].map((name) => readFileSync(new URL(`../../public/${name}`, import.meta.url), "utf8"));
 
 export type FakeRecognition = {
   lang: string;

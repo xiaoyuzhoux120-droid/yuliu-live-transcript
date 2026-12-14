@@ -16,6 +16,7 @@ const scripts = {
   "/ai-engine.js": await readFile(new URL("public/ai-engine.js", root), "utf8"),
   "/speech-core.js": await readFile(new URL("public/speech-core.js", root), "utf8"),
   "/history-store.js": await readFile(new URL("public/history-store.js", root), "utf8"),
+  "/settings-store.js": await readFile(new URL("public/settings-store.js", root), "utf8"),
 };
 
 const requests = [];

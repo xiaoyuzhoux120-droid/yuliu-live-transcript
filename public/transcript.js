@@ -377,7 +377,7 @@ function applyUiLanguage() {
   updateSideSoon();
   if (insights[2]) { insights[2].querySelector("strong").textContent = t("结构化总结", "Structured summary"); insights[2].querySelector("p").textContent = t("按发言人提取摘要、决定与待办事项。", "Extract summaries, decisions, and action items by speaker."); }
   setText("#modalTitle", "语音与模型设置", "Speech and model settings");
-  setText(".dialog > p", "先选择语音转文字方式，再按需连接翻译与总结模型。密钥只保存在当前页面内存中，刷新即清除；语音 Key 会经本站转发给语音服务但不会被记录，文本模型 Key 由浏览器直接发送到你填写的接口。", "Choose speech-to-text first, then optionally connect a translation and summary model. Keys live only in this page's memory and are cleared on reload. The speech key is relayed through this site to the speech service without being logged; the text model key goes straight from your browser to the endpoint you enter.");
+  setText(".dialog > p", "先选择语音转文字方式，再按需连接翻译与总结模型。接口地址、模型名等非敏感设置会保存在本浏览器；密钥只保存在当前页面内存中，刷新即清除；语音 Key 会经本站转发给语音服务但不会被记录，文本模型 Key 由浏览器直接发送到你填写的接口。", "Choose speech-to-text first, then optionally connect a translation and summary model. Endpoints and model names are remembered in this browser; keys live only in this page's memory and are cleared on reload. The speech key is relayed through this site to the speech service without being logged; the text model key goes straight from your browser to the endpoint you enter.");
   const sectionTitles = document.querySelectorAll(".settings-section-title");
   if (sectionTitles[0]) sectionTitles[0].textContent = t("语音转文字", "Speech to text");
   if (sectionTitles[1]) sectionTitles[1].textContent = t("翻译与会后总结", "Translation and summary");
@@ -1577,6 +1577,69 @@ function checkTextEndpoint(value) {
 
 let settingsSaved = false;
 
+// ---------------------------------------------------------------------------
+// 设置持久化（public/settings-store.js）：刷新/重新打开后保留 provider、接口、模型名、
+// 本机服务地址等非敏感设置；API Key、token、带认证信息的 URL 一律不保存（Key 仍只在页面内存）。
+// ---------------------------------------------------------------------------
+const SettingsLib = window.YuliuSettings || null;
+
+function settingsStorage() {
+  try { return window.localStorage; } catch { return null; } // 部分隐私模式访问 localStorage 本身就会抛错
+}
+
+function settingsSnapshot() {
+  return {
+    text: { provider: config.provider, endpoint: config.endpoint, model: config.model, mode: config.mode, summaryModel: config.summaryModel },
+    speech: { mode: speechConfig.mode, provider: speechConfig.provider, model: speechConfig.model, serverUrl: speechConfig.serverUrl, serverModel: speechConfig.serverModel },
+  };
+}
+
+/** 保存设置到本机；返回给用户看的提示 */
+function persistSettings() {
+  const keyNote = config.key || speechConfig.key ? t("API Key 只在本页内存中，刷新后需重新填写", "API keys stay in memory only and must be re-entered after reload") : "";
+  if (!SettingsLib) return t("设置已保存，可以开始录音", "Settings saved. You can start recording.");
+  const result = SettingsLib.save(settingsStorage(), settingsSnapshot());
+  if (!result.ok) {
+    return t("设置已应用，但浏览器存储不可用（可能是隐私模式或空间已满），刷新后需重新设置", "Settings applied, but browser storage is unavailable (private mode or full); you will need to set them again after reload");
+  }
+  const urlDropped = result.dropped.filter((item) => /endpoint|serverUrl/.test(item.field)).length;
+  if (urlDropped) {
+    return t("设置已应用；接口地址带有认证信息，为安全起见没有保存到本机，刷新后需重新填写", "Settings applied; the endpoint contains credentials, so it was not stored and must be re-entered after reload");
+  }
+  return [t("设置已保存，刷新后仍保留", "Settings saved and kept after reload"), keyNote].filter(Boolean).join(t("；", "; "));
+}
+
+/** 启动时恢复设置。坏数据、旧格式、含凭据的字段会被丢弃并写回清理后的结果 */
+function restoreSettings() {
+  if (!SettingsLib) return;
+  const storage = settingsStorage();
+  const loaded = SettingsLib.load(storage);
+  if (loaded.needsRewrite) {
+    if (loaded.settings) SettingsLib.save(storage, loaded.settings);
+    else SettingsLib.clear(storage);
+  }
+  if (loaded.dropped.length) {
+    toast(t(`已忽略 ${loaded.dropped.length} 项无效或含凭据的已保存设置，请在“模型设置”中检查`, `Ignored ${loaded.dropped.length} invalid or credential-bearing saved setting(s); check Model settings`));
+  }
+  const saved = loaded.settings;
+  if (!saved || (!Object.keys(saved.text).length && !Object.keys(saved.speech).length)) return;
+  const { text, speech } = saved;
+  if (text.provider && providers[text.provider]) chooseProvider(text.provider);
+  if (text.endpoint && !checkTextEndpoint(text.endpoint)) { $("#endpoint").value = text.endpoint; config.endpoint = text.endpoint; } else { config.endpoint = $("#endpoint").value; }
+  if (text.model) $("#model").value = text.model;
+  config.model = $("#model").value;
+  if (text.mode) { $("#aiMode").value = text.mode; config.mode = text.mode; }
+  if (text.summaryModel !== undefined) { $("#summaryModel").value = text.summaryModel; config.summaryModel = text.summaryModel; }
+  if (speech.provider && speechProviders[speech.provider]) { $("#speechProvider").value = speech.provider; chooseSpeechProvider(speech.provider); }
+  if (speech.model) { $("#speechModel").value = speech.model; speechConfig.model = speech.model; }
+  if (speech.serverUrl && !(LocalASR?.checkLocalServerUrl(speech.serverUrl))) { $("#serverUrl").value = speech.serverUrl; speechConfig.serverUrl = speech.serverUrl; }
+  if (speech.serverModel) { $("#serverModel").value = speech.serverModel; speechConfig.serverModel = speech.serverModel; }
+  if (speech.mode) { $("#speechMode").value = speech.mode; speechConfig.mode = speech.mode; }
+  settingsSaved = true;
+  updateSpeechSupport();
+  updateProviderBadge();
+}
+
 function speechServiceName() {
   const { engine } = resolveSpeechEngine();
   if (engine) return engineName(engine);
@@ -1636,7 +1699,7 @@ function saveSettings() {
   updateProviderBadge();
   $("#modal").classList.remove("open");
   $("#statusSub").textContent = t(`${speechName} 已就绪，点击开始录音`, `${speechName} is ready. Start recording.`);
-  toast(t("设置已保存，可以开始录音", "Settings saved. You can start recording."));
+  toast(persistSettings());
   // 选了本机服务：保存后在后台检查一次，结果显示在设置里，录音前还会再查
   if (speechConfig.mode === "localserver") diagnoseServer({ quiet: true });
 }
@@ -2514,7 +2577,14 @@ async function retrySummaryFor(id) {
   if (!record?.lines.length) return toast(t("这条记录没有逐字稿，无法生成纪要", "No transcript to summarize"));
   const textConfig = { ...textModelConfig(), summaryInstruction: "" };
   if (!AI.canUseTextModel(textConfig)) {
-    toast(t("还没有连接文本模型：请在“模型设置”里选择 Ollama（本机免费）或其它文本模型后重试", "No text model: pick Ollama (local, free) or another text model in Model settings, then retry"));
+    const needsKey = textConfig.endpoint && textConfig.model && !textConfig.key;
+    toast(needsKey
+      ? t(`请在“模型设置”里重新填写 ${providers[config.provider]?.name || ""} API Key 后重试（为安全起见 Key 不会保存，刷新后需重填）`, `Re-enter the ${providers[config.provider]?.name || ""} API key in Model settings and retry (keys are never stored, so they are cleared on reload)`)
+      : t("还没有连接文本模型：请在“模型设置”里选择 Ollama（本机免费）或其它文本模型后重试", "No text model: pick Ollama (local, free) or another text model in Model settings, then retry"));
+    closeHistory();
+    updateSpeechSupport();
+    window.YuliuLocalModelsUI?.refresh();
+    $("#modal").classList.add("open");
     return;
   }
   summaryRetrying.add(id);
@@ -3015,6 +3085,7 @@ if ($("#simplifiedToggle")) {
 }
 chooseProvider("deepseek");
 chooseSpeechProvider("openai");
+restoreSettings();
 updateSpeechSupport();
 applyUiLanguage();
 refreshMicrophones();

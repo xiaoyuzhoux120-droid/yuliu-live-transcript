@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-14T10:06:38.821Z",
+  "startedAt": "2026-12-14T17:33:41.499Z",
   "chromium": "158.0.8127.88",
   "cases": [
     {
@@ -20,17 +20,17 @@
     {
       "name": "只保存纪要：有逐字稿与纪要，原音频分块已删除",
       "ok": true,
-      "detail": "{\"id\":\"smxn3yiymfmetu\",\"title\":\"只存纪要\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":2,\"summary\":\"done\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
+      "detail": "{\"id\":\"smxnjxfgmtaqoj\",\"title\":\"只存纪要\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":2,\"summary\":\"done\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
     },
     {
       "name": "只保存原音频：不留逐字稿/纪要，音频已写入",
       "ok": true,
-      "detail": "{\"id\":\"smxn3ymivl6vvd\",\"title\":\"只存原音频\",\"status\":\"saved\",\"keep\":{\"notes\":false,\"audio\":true},\"lines\":0,\"summary\":\"none\",\"audio\":18141,\"takes\":1,\"interrupted\":false}"
+      "detail": "{\"id\":\"smxnjxizaufnus\",\"title\":\"只存原音频\",\"status\":\"saved\",\"keep\":{\"notes\":false,\"audio\":true},\"lines\":0,\"summary\":\"none\",\"audio\":18141,\"takes\":1,\"interrupted\":false}"
     },
     {
       "name": "纪要 + 原音频都保存",
       "ok": true,
-      "detail": "{\"id\":\"smxn3ypri16iy5\",\"title\":\"都保存\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":2,\"summary\":\"done\",\"audio\":19200,\"takes\":1,\"interrupted\":false}"
+      "detail": "{\"id\":\"smxnjxm7g3pzu5\",\"title\":\"都保存\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":2,\"summary\":\"done\",\"audio\":19199,\"takes\":1,\"interrupted\":false}"
     },
     {
       "name": "不保存：记录与原音频都被删除",
@@ -50,7 +50,7 @@
     {
       "name": "失败的纪要状态被持久化（不把逐字稿当纪要）",
       "ok": true,
-      "detail": "{\"id\":\"smxn3yzhinbl98\",\"title\":\"纪要失败\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":1,\"summary\":\"failed\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
+      "detail": "{\"id\":\"smxnjxvvlm7btf\",\"title\":\"纪要失败\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":1,\"summary\":\"failed\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
     },
     {
       "name": "刷新后 5 条记录全部还在",
@@ -70,12 +70,12 @@
     {
       "name": "原音频记录：刷新后可回放（真实播放 1 秒）",
       "ok": true,
-      "detail": "{\"duration\":3.6,\"currentTime\":0.926496,\"src\":\"blob:\"}"
+      "detail": "{\"duration\":3.6,\"currentTime\":0.921038,\"src\":\"blob:\"}"
     },
     {
       "name": "原音频可下载，文件是有效 WebM",
       "ok": true,
-      "detail": "{\"name\":\"yuliu-20261214-1006.webm\",\"bytes\":18141,\"ebml\":\"1a45dfa3\"}"
+      "detail": "{\"name\":\"yuliu-20261214-1733.webm\",\"bytes\":18141,\"ebml\":\"1a45dfa3\"}"
     },
     {
       "name": "原音频记录不显示逐字稿",
@@ -85,12 +85,17 @@
     {
       "name": "纪要+原音频记录：可回放",
       "ok": true,
-      "detail": "{\"duration\":3.78,\"currentTime\":0.924574,\"src\":\"blob:\"}"
+      "detail": "{\"duration\":3.78,\"currentTime\":0.916024,\"src\":\"blob:\"}"
     },
     {
       "name": "导出 Markdown 含标题、纪要和逐字稿",
       "ok": true,
-      "detail": "yuliu-20261214-1006.md"
+      "detail": "yuliu-20261214-1733.md"
+    },
+    {
+      "name": "刷新后文本模型设置仍在",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "失败记录详情：提示失败原因并提供重试，逐字稿明确标注不是纪要",
@@ -100,7 +105,7 @@
     {
       "name": "重试后纪要生成并保存",
       "ok": true,
-      "detail": "{\"id\":\"smxn3yzhinbl98\",\"title\":\"纪要失败\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":1,\"summary\":\"done\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
+      "detail": "{\"id\":\"smxnjxvvlm7btf\",\"title\":\"纪要失败\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":1,\"summary\":\"done\",\"audio\":0,\"takes\":0,\"interrupted\":false}"
     },
     {
       "name": "改名后可按新标题搜索",
@@ -115,7 +120,7 @@
     {
       "name": "按类型筛选“原音频”",
       "ok": true,
-      "detail": "smxn3ymivl6vvd"
+      "detail": "smxnjxizaufnus"
     },
     {
       "name": "刷新后提示有中断的录音",
@@ -125,7 +130,7 @@
     {
       "name": "中断记录保留逐字稿和已写入的音频，状态为待选择",
       "ok": true,
-      "detail": "{\"id\":\"smxn3z6w9vbpeb\",\"title\":\"\",\"status\":\"pending\",\"keep\":{\"notes\":false,\"audio\":false},\"lines\":1,\"summary\":\"none\",\"audio\":14338,\"takes\":1,\"interrupted\":true}"
+      "detail": "{\"id\":\"smxnjy34bjtrml\",\"title\":\"\",\"status\":\"pending\",\"keep\":{\"notes\":false,\"audio\":false},\"lines\":1,\"summary\":\"none\",\"audio\":14338,\"takes\":1,\"interrupted\":true}"
     },
     {
       "name": "侧栏“最近记录”显示待处理数量",
@@ -135,7 +140,7 @@
     {
       "name": "中断记录在选择前也能回放中断前的音频",
       "ok": true,
-      "detail": "{\"duration\":2.94,\"currentTime\":0.925387,\"src\":\"blob:\"}"
+      "detail": "{\"duration\":2.94,\"currentTime\":0.923595,\"src\":\"blob:\"}"
     },
     {
       "name": "保存对话框说明录音中断只保留到中断前",
@@ -145,7 +150,7 @@
     {
       "name": "中断记录选择“都保存”后成为正式记录",
       "ok": true,
-      "detail": "{\"id\":\"smxn3z6w9vbpeb\",\"title\":\"中断后恢复\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":1,\"summary\":\"none\",\"audio\":14338,\"takes\":1,\"interrupted\":true}"
+      "detail": "{\"id\":\"smxnjy34bjtrml\",\"title\":\"中断后恢复\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":1,\"summary\":\"none\",\"audio\":14338,\"takes\":1,\"interrupted\":true}"
     },
     {
       "name": "空间不足：对话框警告音频未完整写入",
@@ -170,12 +175,12 @@
     {
       "name": "清理空间后重试保存成功，音频完整写入",
       "ok": true,
-      "detail": "{\"id\":\"smxn3zbanp83q2\",\"title\":\"\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":1,\"summary\":\"done\",\"audio\":15393,\"takes\":1,\"interrupted\":false}"
+      "detail": "{\"id\":\"smxnjy7gtrfmol\",\"title\":\"\",\"status\":\"saved\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":1,\"summary\":\"done\",\"audio\":15393,\"takes\":1,\"interrupted\":false}"
     },
     {
       "name": "重试写入的音频可回放",
       "ok": true,
-      "detail": "{\"duration\":3.12,\"currentTime\":0.937303,\"src\":\"blob:\"}"
+      "detail": "{\"duration\":3.12,\"currentTime\":0.934461,\"src\":\"blob:\"}"
     },
     {
       "name": "关闭后在新标签页打开，记录仍在（删除的那条不在）",
@@ -198,9 +203,9 @@
       "detail": ""
     }
   ],
-  "finishedAt": "2026-12-14T10:07:21.636Z",
+  "finishedAt": "2026-12-14T17:34:23.762Z",
   "summary": {
-    "pass": 39,
+    "pass": 40,
     "fail": 0
   }
 }

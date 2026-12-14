@@ -3,6 +3,71 @@
 > 这个文件记录“现在做到哪了、什么已验证、什么还没验证”。每次交付更新最上面一节。
 > 规则（Jimmy）：改动在独立分支；不改 main、不合并、不部署；不调用付费 API/算力；不提交真实录音、密钥；云端无法验证的标注【未实测】。
 
+## 2026-12-14 第四轮 · 模型设置持久化 · 同一分支 `fix/deliverable-local-asr`
+
+起点：81ed2db（核对过远端，之后没有新提交）。只做第三轮列出的低风险项“文本模型设置刷新后丢失”，没有新增模型后端。
+
+### 做了什么
+
+- 新增 `public/settings-store.js`（纯函数，Node 可测）：localStorage 键 `yuliu:settings:v1`，**白名单字段**：
+  - 文本模型：provider、接口地址、模型名、运行模式、总结模型；
+  - 语音：识别方式、云端服务、语音模型名、本机服务地址、本机模型名。
+- **安全边界**（沿用线程 E：密钥只在页面内存）：
+  - API Key、token 字段一律不写，调用方误传也会丢弃；
+  - 带用户名密码、带认证类查询参数或片段（`api_key`、`access_token`、`X-Amz-Signature`、`sig`…）、URL 里嵌着 `sk-`/`gsk_`/JWT 等形似密钥的接口地址不保存；这种地址本次页面仍可用，并提示刷新后要重填；
+  - 本机服务地址只接受 localhost / 127.0.0.1 / [::1]；
+  - 形似密钥、过长或含空白的“模型名”不保存。
+- **保存与读取**：
+  - 保存和读取两端都会过滤；
+  - 读到损坏的 JSON、非对象、旧格式或混入密钥的数据时，丢弃无效项、写回清理后的结果，并提示“已忽略 N 项无效或含凭据的已保存设置”；
+  - localStorage 不可用（隐私模式、被禁用、已满）时，设置本次仍生效，并明确提示刷新后要重新设置。
+- **重试纪要**：
+  - 用 Ollama 或自定义这类无 Key 接口时，重开页面后在历史详情可直接重试；
+  - 需要 Key 的服务（DeepSeek 等）：重试时不发请求，提示“请重新填写 DeepSeek API Key（为安全起见 Key 不会保存）”，并自动打开设置；
+  - 设置弹窗说明改为“接口地址、模型名等非敏感设置会保存在本浏览器；密钥只保存在当前页面内存中”。
+
+### 验证（全部实际运行）
+
+- `node --test tests/settings-store.test.mjs`：7/7。覆盖：
+  - 往返保存、读取；
+  - 密钥字段不落盘；
+  - 9 种带凭据或非法的 URL；
+  - 本机地址限制；
+  - 形似密钥的模型名；
+  - 坏配置迁移；
+  - 存储抛错。
+- `npm run test:settings`：18/18。真实 Chromium，证据在 `docs/evidence/settings-persist-e2e.json`。覆盖：
+  - 无 Key 接口：保存后关掉标签页、重新打开，设置恢复到界面和内存配置，在历史详情直接重试纪要成功，刷新后结果仍在；
+  - 重试仍失败：有原因提示，逐字稿保留，可以再次重试；
+  - DeepSeek + Key：localStorage 全部键值里都找不到 Key；刷新后 Key 为空，provider 和模型名保留；缺 Key 时重试不发请求，提示并打开设置；重填 Key 后重试成功，请求带 Key 但 Key 仍未落盘；
+  - 带 `api_key` 的接口地址：不保存，本次可用，刷新后回到默认值；
+  - 坏配置迁移：损坏的 JSON 被清掉、改用默认设置；混入 Key、带账号密码的地址、非本机服务地址的旧数据只保留有效字段并写回；
+  - 存储不可用时有提示；
+  - 全程无页面错误或 CSP 违规。
+- `npm run test:history`：40/40。三种保存组合不变；新增“刷新后文本模型设置仍在”，并去掉了刷新后重填设置这一步，证明刷新后可以直接重试。
+- 全量：
+  - lint、typecheck、build 通过；
+  - `npm test` 156/156（Vitest 60 + node:test 96）；
+  - `test:browser` 9 个脚本里 8 个通过；`real-asr-chain` 因没设模型目录跳过，本轮没改识别逻辑，不必重跑；
+  - `test:e2e` 24/24。
+- 顺带修正测试本身：Playwright 的 `waitForFunction` 不会等返回的 Promise（Promise 本身就是真值），历史测试和设置测试改成自己轮询 IndexedDB。原来那处“重试后纪要已保存”靠后面的第二个等待才碰巧通过。
+
+### 新增 / 修改文件
+
+- 新增 `public/settings-store.js`、`tests/settings-store.test.mjs`、`tests/e2e/settings-persist.mjs`、`docs/evidence/settings-persist-e2e.json`
+- 修改：
+  - `public/transcript.js`：`restoreSettings`、`persistSettings`，缺 Key 时的重试提示；
+  - `app/app/transcript.html`：脚本引用、设置说明；
+  - `package.json`：新增 `test:settings`，`test:browser` 加入设置测试；
+  - 测试适配：`tests/e2e/history.mjs`、`tests/helpers/workspace.ts`、`tests/browser-smoke.mjs`；
+  - 文档：README、`docs/隐私说明.md`、`docs/evidence/history-e2e.json`。
+
+### 仍未实测 / 未做
+
+- 【未实测】真实麦克风、系统音频、Metal；Safari、Firefox 的 localStorage 与 IndexedDB 行为（例如 Safari 7 天清理脚本存储）；真实 Ollama 生成纪要。
+- 术语表、本地模型下载源、浏览器内模型选择没有持久化（不在这次范围内）。
+- 第三轮的其它建议照旧：中文上游换 Paraformer/SenseVoice、分段切句调参、首条字幕延迟。
+
 ## 2026-12-14 第三轮 · 可持久化历史记录 + 系统检查 · 同一分支 `fix/deliverable-local-asr`
 
 ### 1. 可持久化历史记录（已实现，已验证）
@@ -39,7 +104,7 @@
 | P0 未修 | **纯中文准确率仍不达标**：简体化后 tiny 22.7%、base 18.2–27.3%（两次运行，分段不同），目标 ≤15%；Paraformer 同音频 4.5% | 中文会议错字多 | 建议本机服务上游换 Paraformer / SenseVoice（sherpa-onnx 支持），中英混合再评估；需要在 Mac 上实测后定，本轮未改 |
 | P1 未修 | **分段切开句子**：JFK 片段在 “Americans / ask not” 处被切开，tiny 识别成 “American S-not” | 句首/句尾丢字 | 建议用现有 `bench:segmentation` 对停顿阈值、最短段长做参数扫描，再加 0.3 s 重叠 |
 | P1 未修 | **开麦→首条字幕 3.5–5.9 s**（本轮 base 实测），瓶颈是等停顿分段 + 推理 | 实时感弱 | 建议先出“识别中”占位（已有）+ 段内流式（需换流式模型，较大改动） |
-| P1 未修 | **文本模型设置刷新后丢失**（provider / 接口 / 模型名都在内存里） | 重开页面后在历史里“重试纪要”要先重新填设置 | 建议只把不含密钥的设置（provider、接口、模型名、运行模式）存 localStorage，Key 仍只在内存；涉及之前的安全结论，先给建议 |
+| P1 第四轮已修 | **文本模型设置刷新后丢失**（provider / 接口 / 模型名都在内存里） | 重开页面后在历史里“重试纪要”要先重新填设置 | 建议只把不含密钥的设置（provider、接口、模型名、运行模式）存 localStorage，Key 仍只在内存；涉及之前的安全结论，先给建议 |
 | P2 观察 | 长录音：草稿写入随逐字稿增长，5000 段（约 4–5 小时）单次写约 11 ms（2000 段 4.9 ms），异步写入，不卡界面；内存里原音频约 22 MB/小时 | 可接受 | 暂不改；超长会议可改为增量写 |
 | — 未实测 | 真实 Ollama 翻译/纪要、真实麦克风/系统音频、Safari/Firefox 的 IndexedDB 配额与 `audio/mp4` 回放、Metal | — | 见下方“未实测” |
 
