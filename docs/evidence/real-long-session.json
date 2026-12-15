@@ -1,0 +1,679 @@
+{
+  "date": "2026-12-15T03:39:41.252Z",
+  "environment": "Linux x86_64，4 核 CPU，无 GPU；sherpa-onnx int8，2 线程；Chromium（Playwright）；页面来源 https://live-transcript.test（真实 CSP）",
+  "model": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17",
+  "audioSeconds": 446,
+  "outage": {
+    "startS": 180,
+    "restartMs": 1405,
+    "endS": 196
+  },
+  "firstLoadMs": 1190,
+  "requests": {
+    "total": 110,
+    "ok": 106,
+    "failed": [
+      {
+        "atS": 184,
+        "status": 502,
+        "error": {
+          "message": "连不上语音识别服务（http://127.0.0.1:41477/inference）。请确认 whisper.cpp 等识别服务已启动",
+          "code": "upstream_unreachable"
+        }
+      },
+      {
+        "atS": 187,
+        "status": 502,
+        "error": {
+          "message": "连不上语音识别服务（http://127.0.0.1:41477/inference）。请确认 whisper.cpp 等识别服务已启动",
+          "code": "upstream_unreachable"
+        }
+      },
+      {
+        "atS": 190,
+        "status": 502,
+        "error": {
+          "message": "连不上语音识别服务（http://127.0.0.1:41477/inference）。请确认 whisper.cpp 等识别服务已启动",
+          "code": "upstream_unreachable"
+        }
+      },
+      {
+        "atS": 192,
+        "status": 502,
+        "error": {
+          "message": "连不上语音识别服务（http://127.0.0.1:41477/inference）。请确认 whisper.cpp 等识别服务已启动",
+          "code": "upstream_unreachable"
+        }
+      }
+    ]
+  },
+  "inferenceMs": {
+    "firstHalfMedian": 194,
+    "secondHalfMedian": 190,
+    "max": 435
+  },
+  "accuracyByFile": {
+    "zh-plan.wav": {
+      "clips": 15,
+      "median": 1.3181818181818181,
+      "worst": 1.3636363636363635,
+      "missed": 0
+    },
+    "mixed-zh-en.wav": {
+      "clips": 14,
+      "median": 1,
+      "worst": 1,
+      "missed": 0
+    },
+    "en-jfk.wav": {
+      "clips": 15,
+      "median": 0.6818181818181818,
+      "worst": 1.2272727272727273,
+      "missed": 0
+    }
+  },
+  "samples": [
+    {
+      "label": "tick",
+      "wallS": 0,
+      "lines": 0,
+      "recording": true,
+      "heapMB": 3,
+      "audioMemMB": 0,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 30,
+      "lines": 6,
+      "recording": true,
+      "heapMB": 4,
+      "audioMemMB": 0.1,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 60,
+      "lines": 14,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 0.3,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 90,
+      "lines": 22,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 0.4,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 120,
+      "lines": 28,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 0.6,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 150,
+      "lines": 35,
+      "recording": true,
+      "heapMB": 4,
+      "audioMemMB": 0.7,
+      "failed": false
+    },
+    {
+      "label": "upstream restarted",
+      "wallS": 196,
+      "lines": 44,
+      "recording": true,
+      "heapMB": 4,
+      "audioMemMB": 0.9,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 196,
+      "lines": 44,
+      "recording": true,
+      "heapMB": 4,
+      "audioMemMB": 0.9,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 226,
+      "lines": 52,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 1.1,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 256,
+      "lines": 59,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 1.2,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 286,
+      "lines": 67,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 1.3,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 316,
+      "lines": 74,
+      "recording": true,
+      "heapMB": 4,
+      "audioMemMB": 1.5,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 346,
+      "lines": 80,
+      "recording": true,
+      "heapMB": 4,
+      "audioMemMB": 1.6,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 376,
+      "lines": 88,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 1.8,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 406,
+      "lines": 95,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 1.9,
+      "failed": false
+    },
+    {
+      "label": "tick",
+      "wallS": 437,
+      "lines": 103,
+      "recording": true,
+      "heapMB": 5,
+      "audioMemMB": 2,
+      "failed": false
+    },
+    {
+      "label": "stopped",
+      "wallS": 467,
+      "lines": 106,
+      "recording": false,
+      "heapMB": 5,
+      "audioMemMB": 2.2,
+      "failed": false
+    }
+  ],
+  "toasts": [
+    {
+      "atS": 0,
+      "text": "设置已保存，刷新后仍保留"
+    },
+    {
+      "atS": 0,
+      "text": "已关闭翻译，只记录原文"
+    },
+    {
+      "atS": 184,
+      "text": "本机识别服务暂时连不上，录音继续，恢复后会自动接着识别"
+    },
+    {
+      "atS": 198,
+      "text": "本机识别服务已恢复（02:59 起跳过了 4 段，可在原音频里回听）"
+    },
+    {
+      "atS": 467,
+      "text": "翻译或总结模型连接失败，已保留原始转写"
+    }
+  ],
+  "history": {
+    "lines": 106,
+    "audioBytes": 2266513,
+    "takes": 1,
+    "playback": {
+      "duration": 466.5,
+      "endTime": 462.619044
+    }
+  },
+  "checks": [
+    {
+      "name": "全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "录音持续到音频结束（446 s），没有因上游中断被停止",
+      "ok": true,
+      "detail": "stoppedBy=test"
+    },
+    {
+      "name": "上游恢复后识别继续出字",
+      "ok": true,
+      "detail": "恢复后字幕 59 条"
+    },
+    {
+      "name": "非中断时段每个片段都有字幕",
+      "ok": true,
+      "detail": "{\"zh-plan.wav\":{\"clips\":15,\"median\":1.3181818181818181,\"worst\":1.3636363636363635,\"missed\":0},\"mixed-zh-en.wav\":{\"clips\":14,\"median\":1,\"worst\":1,\"missed\":0},\"en-jfk.wav\":{\"clips\":15,\"median\":0.6818181818181818,\"worst\":1.2272727272727273,\"missed\":0}}"
+    },
+    {
+      "name": "保存后刷新：逐字稿行数一致",
+      "ok": true,
+      "detail": "106 / 106"
+    },
+    {
+      "name": "原音频完整：时长与录音时长相差 < 5 s，末尾可播放",
+      "ok": true,
+      "detail": "{\"duration\":466.5,\"endTime\":462.619044}"
+    }
+  ],
+  "scoredClips": [
+    {
+      "file": "zh-plan.wav",
+      "startS": 0,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 0.9090909090909091,
+      "text": "我们今天确认发布计划，再一步由产品团队整理反馈。明天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 7,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 14,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 28,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 35,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 42,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 56,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 63,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 70,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 84,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 91,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 97,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 1.2272727272727273,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划，再一步由产品团队整理反馈。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 112,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 0.9090909090909091,
+      "text": "今天的会议我们讨论revease plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 119,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow America."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 125,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 140,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。明天的会议我们讨论re plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 146,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 153,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 167,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 0.9545454545454546,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论rease plan。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 174,
+      "inOutage": true,
+      "metric": "MER",
+      "rate": 0.5789473684210527,
+      "text": "周五之前完成报告。"
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 181,
+      "inOutage": true,
+      "metric": "WER",
+      "rate": 1,
+      "text": "我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 195,
+      "inOutage": true,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论revease plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 202,
+      "inOutage": true,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 209,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 223,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论revease plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 230,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 237,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 251,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3636363636363635,
+      "text": "再一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 258,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow America."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 265,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 279,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3636363636363635,
+      "text": "再一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 286,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow America."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 293,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 307,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 314,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 321,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 1.2272727272727273,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划，再一步由产品团队整理反馈。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 335,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 0.9545454545454546,
+      "text": "明天的会议我们讨论rease plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 342,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 349,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 363,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论reve plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 370,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 376,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 391,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。今天的会议我们讨论rease plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 398,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 404,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.6818181818181818,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country.我们今天确认发布计划。"
+    },
+    {
+      "file": "zh-plan.wav",
+      "startS": 419,
+      "inOutage": false,
+      "metric": "CER",
+      "rate": 1.3181818181818181,
+      "text": "下一步由产品团队整理反馈。明天的会议我们讨论rease plan，周五之前完成报告。"
+    },
+    {
+      "file": "mixed-zh-en.wav",
+      "startS": 426,
+      "inOutage": false,
+      "metric": "MER",
+      "rate": 1,
+      "text": "And so my fellow Americans."
+    },
+    {
+      "file": "en-jfk.wav",
+      "startS": 432,
+      "inOutage": false,
+      "metric": "WER",
+      "rate": 0.22727272727272727,
+      "text": "Ask not.What your country can do for you.Ask what you can do for your country."
+    }
+  ]
+}

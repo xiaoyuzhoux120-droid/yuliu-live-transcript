@@ -28,6 +28,8 @@ let elapsedOffset = 0;
 // Bumped whenever the transcript is reset or a new summary starts; late async results compare against it.
 let summaryGeneration = 0;
 let cloudFailureStreak = 0;
+// 本机识别服务暂时连不上的起始时间与跳过段数（只用于 localserver；恢复后清零）
+let localOutage = null;
 let pendingSegmentStop = null;
 let nextLineId = 1;
 let toastTimer = null;
@@ -892,10 +894,11 @@ function audioFilename(type) {
 }
 
 class TranscriptionError extends Error {
-  constructor(message, { fatal = false, retriable = false } = {}) {
+  constructor(message, { fatal = false, retriable = false, outage = false } = {}) {
     super(message);
     this.fatal = fatal;
     this.retriable = retriable;
+    this.outage = outage; // 本机服务或其识别上游暂时连不上：录音继续，等服务恢复
   }
 }
 
@@ -956,8 +959,31 @@ async function recognizeSegment(blob, prompt) {
       localServerHealthy = false;
       if (await fallbackToBrowserModel()) return await localEngine.transcribe(pcm, { language });
     }
-    throw new TranscriptionError(error?.message || t("本地识别出错", "Local recognition failed"), { retriable: Boolean(error?.retriable), fatal: Boolean(error?.fatal) });
+    const outage = segmentEngine === "localserver" && (error?.code === "unreachable" || error?.code === "timeout");
+    throw new TranscriptionError(error?.message || t("本地识别出错", "Local recognition failed"), { retriable: Boolean(error?.retriable), fatal: Boolean(error?.fatal), outage });
   }
+}
+
+// 本机识别服务中途断开（模型服务崩溃、被重启）时不停止录音：原音频照常保存，
+// 这期间的片段跳过，服务恢复后自动接着出字。实测见 docs/evidence/real-long-session.json。
+function noteLocalOutage(capturedAt) {
+  if (!localOutage) {
+    localOutage = { since: capturedAt, skipped: 0 };
+    toast(t("本机识别服务暂时连不上，录音继续，恢复后会自动接着识别", "Local speech server unreachable; recording continues and will resume when it is back"));
+  }
+  localOutage.skipped += 1;
+  $("#statusSub").textContent = t(
+    `本机识别服务连不上（从 ${localOutage.since} 起，已跳过 ${localOutage.skipped} 段），录音和原音频照常保存`,
+    `Local speech server unreachable since ${localOutage.since} (${localOutage.skipped} segment(s) skipped); recording and audio continue`,
+  );
+}
+
+function clearLocalOutage() {
+  if (!localOutage) return;
+  const { since, skipped } = localOutage;
+  localOutage = null;
+  toast(t(`本机识别服务已恢复（${since} 起跳过了 ${skipped} 段，可在原音频里回听）`, `Local speech server is back (${skipped} segment(s) since ${since} were skipped; they remain in the saved audio)`));
+  $("#statusSub").textContent = t(`${engineName("localserver")} 识别中，音频不离开本机`, `${engineName("localserver")} transcribing; audio stays on this device`);
 }
 
 /** 本机服务不可用时改用浏览器内模型；没有已下载的模型则返回 false */
@@ -1027,10 +1053,15 @@ async function transcribeAudio(blob, capturedAt, speaker = activeSpeaker) {
       }
     }
     cloudFailureStreak = 0;
+    clearLocalOutage();
     text = await simplifyChinese(String(text || "").trim());
     // 静音段常被 Whisper 类模型“幻听”成“谢谢观看”等套话，丢弃
     if (text && !Speech.isLikelyHallucination(text)) addLine(text, "", speaker, capturedAt, segmentEngine); // translation continues in the background
   } catch (error) {
+    if (error instanceof TranscriptionError && error.outage && !error.fatal) {
+      noteLocalOutage(capturedAt);
+      return;
+    }
     cloudFailureStreak += 1;
     const fatal = !(error instanceof TranscriptionError) || error.fatal || cloudFailureStreak >= TUNING.maxCloudFailures;
     if (fatal) {
@@ -1265,6 +1296,8 @@ async function startRecording() {
       recognition.start();
     } else {
       speechConfig.failed = false;
+      cloudFailureStreak = 0;
+      localOutage = null;
       segmentEngine = engine;
       if (simplifiedEnabled()) loadSimplifier(); // 提前加载转换表，第一段出字时不用等
       recognitionMode = "cloud"; // 分段录音流水线（云端与本地共用）

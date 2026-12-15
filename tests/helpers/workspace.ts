@@ -5,6 +5,8 @@ import { vi } from "vitest";
 const html = readFileSync(new URL("../../app/app/transcript.html", import.meta.url), "utf8");
 // Same order as the <script> tags in transcript.html: helpers first, then the workspace.
 const scripts = ["speech-core.js", "ai-engine.js", "history-store.js", "settings-store.js", "transcript.js"].map((name) => readFileSync(new URL(`../../public/${name}`, import.meta.url), "utf8"));
+// 本地识别辅助库（window.YuliuLocalASR）；默认不载入，需要本机服务/本地模型的用例用 localAsr: true 打开。
+const localAsrScript = readFileSync(new URL("../../public/local-asr.js", import.meta.url), "utf8");
 
 export type FakeRecognition = {
   lang: string;
@@ -22,6 +24,7 @@ export type WorkspaceOptions = {
   mediaRecorder?: boolean;
   secure?: boolean;
   fetch?: typeof fetch;
+  localAsr?: boolean;
 };
 
 /**
@@ -82,7 +85,7 @@ export function loadWorkspace(options: WorkspaceOptions = {}) {
 
   // Run as a classic <script> (like the browser does) so its top-level
   // `let`s live in the shared global lexical scope and stay reachable.
-  for (const source of scripts) {
+  for (const source of options.localAsr ? [...scripts.slice(0, -1), localAsrScript, scripts.at(-1)!] : scripts) {
     const element = window.document.createElement("script");
     element.textContent = source;
     window.document.body.appendChild(element);

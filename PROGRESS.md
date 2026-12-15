@@ -3,6 +3,41 @@
 > 这个文件记录“现在做到哪了、什么已验证、什么还没验证”。每次交付更新最上面一节。
 > 规则（Jimmy）：改动在独立分支；不改 main、不合并、不部署；不调用付费 API/算力；不提交真实录音、密钥；云端无法验证的标注【未实测】。
 
+## 2026-12-15 第五轮 · 真实链路补测：中文准确率 + 长录音中断恢复 · 同一分支 `fix/deliverable-local-asr`
+
+起点：3683252（核对过远端：分支和 PR #9 都没有新提交；PR #1–#9 仍开着、未合并，main 未动）。这一轮只做有测量依据的事。
+
+### 做了什么
+
+1. **中文准确率（P0）**：本机识别脚本 `scripts/local-service/sherpa_asr_server.py` 支持 SenseVoice（自动识别模型目录，language 默认 auto，带标点）。没有新增前端后端或新接口，仍走同一个本机服务。
+   - 真实链路实测（`docs/evidence/real-asr-chain-sensevoice.json`）：纯中文 CER **4.5%**（whisper-base 同次 18.2%）、中英混说 MER 5.3%、英文 WER 0%，三段全部达标；每段推理 141–260 ms，whisper-base 581–711 ms。
+   - 文档把 SenseVoice 写成推荐的免费中文上游（`docs/安装与使用.md` 3.1-B）。
+2. **长录音 + 识别服务中途断开（复现到真实问题并修复）**：新增 `tests/e2e/real-long-session.mjs`，用真实 SenseVoice 跑 7.4 分钟，第 180 秒杀掉识别进程 15 秒。
+   - 修复前：连续 3 段 502 后页面判定“本地识别连续失败”，第 190 秒自动停止录音，恢复后 0 条字幕，原音频只有 189.7 秒。
+   - 修复（`public/transcript.js`）：本机服务模式下“连不上/超时”不再算致命失败，录音和原音频继续，状态栏显示从几点起跳过了几段，恢复后自动接着出字并提示跳过的段可在原音频回听。地址/配置错误仍会停止。
+   - 修复后（`docs/evidence/real-long-session.json`）：录满 446 秒；断开期间 4 段失败，恢复后 59 条字幕；保存后刷新 106/106 行；原音频 466.5 秒，可回放到末尾；推理中位数前后半段 194/190 ms，没有随时长变慢；无页面错误、无 CSP 违规。
+   - 新增 jsdom 回归用例（不需要模型）：修复前失败、修复后通过。
+
+### 验证（全部实际运行）
+
+- `npm run lint`、`npm run typecheck`、`npm run build`：通过。
+- `npm test`：158/158（Vitest 62 + node 96）。
+- `npm run test:browser`：9 个脚本全部通过（94 项 PASS，0 FAIL）。
+- `npm run test:e2e`：24/24。
+- 真实链路：`real-asr-chain`（SenseVoice + whisper-base 对照）、`real-long-session`（修复前 3 项失败 → 修复后 6/6 通过）。
+
+### 其它项的结论
+
+- **HTTPS 页面 → 本机服务**：真实链路测试都从 `https://live-transcript.test`（真实 CSP）访问 127.0.0.1，已通过。Chrome 真实的“允许访问本地网络”弹窗【未实测】。
+- **首条字幕延迟**：3.3–5.2 秒，两种模型一样，主要是等一句说完的停顿分段，不在推理。长录音里还看到分段会跨过两句的停顿。这一项只给建议（缩短分段上限、首段提前切），没有改，因为需要真人语音调参。
+- **翻译 / 纪要**：云端没有免费的 Ollama 或其它大模型，真实翻译和纪要【未实测】；失败路径（保留逐字稿、可在历史详情重试）已有测试覆盖。
+- **浏览器内模型下载**：沙箱连不上 Hugging Face 和镜像，【未实测】。
+- **仍需真机**：麦克风、系统音频、Metal、Safari/Firefox、Ollama、Mac 上 SenseVoice 的速度。按 `docs/测试与验收.md` 4.2 的 M1–M13 做。
+
+### 新增 / 修改文件
+
+`scripts/local-service/sherpa_asr_server.py`、`public/transcript.js`、`app/app/transcript.html`（脚本版本号 v10）、`tests/e2e/real-long-session.mjs`、`tests/dom/transcript.test.ts`、`tests/helpers/workspace.ts`、`docs/安装与使用.md`、`docs/测试与验收.md`、`docs/evidence/real-asr-chain-sensevoice.{json,log}`、`docs/evidence/real-long-session.json`。
+
 ## 2026-12-14 第四轮 · 模型设置持久化 · 同一分支 `fix/deliverable-local-asr`
 
 起点：81ed2db（核对过远端，之后没有新提交）。只做第三轮列出的低风险项“文本模型设置刷新后丢失”，没有新增模型后端。

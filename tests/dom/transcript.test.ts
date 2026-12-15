@@ -186,6 +186,46 @@ describe("cloud recognition (mocked /api/transcribe)", () => {
   });
 });
 
+describe("local speech server outage (mocked)", () => {
+  // 真实链路复现见 docs/evidence/real-long-session.json：识别上游断开 15 秒，修复前第 3 段失败就停止录音。
+  function outageWorkspace() {
+    const ws = loadWorkspace({ nativeSpeech: false, localAsr: true });
+    const asr = ws.run<Record<string, unknown>>("LocalASR");
+    expect(asr).toBeTruthy();
+    const state = { down: true, calls: 0 };
+    asr.decodeToPcm = async () => new Float32Array(16000);
+    asr.transcribeWithLocalServer = async () => {
+      state.calls += 1;
+      if (state.down) throw Object.assign(new Error("连不上语音识别服务"), { code: "unreachable", retriable: false });
+      return "服务恢复后的字幕";
+    };
+    ws.run("localStorage.setItem('yuliu:simplified', '0'); segmentEngine = 'localserver'; recording = true; speechConfig.failed = false; localOutage = null");
+    return { ws, state };
+  }
+  const segment = (ws: ReturnType<typeof loadWorkspace>) => ws.run<Promise<void>>("transcribeAudio(new Blob([new Uint8Array(4096)], { type: 'audio/webm' }), '00:10')");
+
+  it("keeps recording through an upstream outage and resumes captions when it is back", async () => {
+    const { ws, state } = outageWorkspace();
+    for (let i = 0; i < 5; i += 1) await segment(ws); // 超过 maxCloudFailures（3）
+    expect(ws.run("speechConfig.failed")).toBe(false);
+    expect(ws.run("recording")).toBe(true);
+    expect(ws.$("#statusSub")?.textContent).toMatch(/已跳过 5 段/);
+    state.down = false;
+    await segment(ws);
+    expect(ws.lines().map((l) => l.text)).toEqual(["服务恢复后的字幕"]);
+    expect(ws.run("localOutage")).toBe(null);
+    expect(ws.$("#toast")?.textContent).toMatch(/已恢复.*跳过了 5 段/);
+  });
+
+  it("still stops on a configuration error from the local server", async () => {
+    const { ws } = outageWorkspace();
+    const asr = ws.run<Record<string, unknown>>("LocalASR");
+    asr.transcribeWithLocalServer = async () => { throw Object.assign(new Error("地址不是本机"), { code: "invalid-url", fatal: true }); };
+    await segment(ws);
+    expect(ws.run("speechConfig.failed")).toBe(true);
+  });
+});
+
 describe("translation & summary model calls (mocked)", () => {
   // Requests come from ai-engine.js; its summary system prompt is the "会议纪要" one.
   // Quality mode translates each line right away (economy mode batches for up to 6 s).

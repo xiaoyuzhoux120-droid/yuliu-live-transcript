@@ -1,0 +1,413 @@
+{
+  "date": "2026-12-15T03:24:15.964Z",
+  "environment": "Linux x86_64，4 核 CPU，无 GPU；sherpa-onnx int8，2 线程；Chromium（Playwright）",
+  "targets": {
+    "WER": 0.15,
+    "CER": 0.15,
+    "MER": 0.2
+  },
+  "models": [
+    {
+      "model": "sherpa-onnx-whisper-base",
+      "modelLoadMs": 4211,
+      "fixtures": [
+        {
+          "file": "en-jfk.wav",
+          "seconds": 12.6,
+          "speechEndSeconds": 11.6,
+          "reference": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+          "available": true,
+          "chain": {
+            "text": "And so my fellow American is not What your country can do for you. Ask what you can do for your country.",
+            "metric": "WER",
+            "strict": 0.09090909090909091,
+            "simplified": 0.09090909090909091,
+            "detail": {
+              "n": 22,
+              "S": 2,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": true
+          },
+          "wholeFile": {
+            "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+            "metric": "WER",
+            "strict": 0,
+            "simplified": 0,
+            "detail": {
+              "n": 22,
+              "S": 0,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": true,
+            "upstreamMs": 1157,
+            "inferenceMs": 1074
+          },
+          "latency": {
+            "segments": 4,
+            "lastSegmentWaitMs": -334,
+            "finalCaptionMs": 102,
+            "firstCaptionMs": 3411,
+            "perSegment": [
+              {
+                "browserPrepMs": 35,
+                "requestMs": 305,
+                "upstreamMs": 288,
+                "inferenceMs": 278,
+                "gatewayAndNetworkMs": 27,
+                "text": "And so my fellow American"
+              },
+              {
+                "browserPrepMs": 15,
+                "requestMs": 236,
+                "upstreamMs": 221,
+                "inferenceMs": 212,
+                "gatewayAndNetworkMs": 24,
+                "text": "is not"
+              },
+              {
+                "browserPrepMs": 14,
+                "requestMs": 362,
+                "upstreamMs": 348,
+                "inferenceMs": 339,
+                "gatewayAndNetworkMs": 23,
+                "text": "What your country can do for you."
+              },
+              {
+                "browserPrepMs": 27,
+                "requestMs": 408,
+                "upstreamMs": 394,
+                "inferenceMs": 380,
+                "gatewayAndNetworkMs": 28,
+                "text": "Ask what you can do for your country."
+              }
+            ]
+          }
+        },
+        {
+          "file": "mixed-zh-en.wav",
+          "seconds": 5.12,
+          "speechEndSeconds": 4.36,
+          "reference": "今天的会议我们讨论 release plan，周五之前完成报告。",
+          "available": true,
+          "chain": {
+            "text": "今天会议我们讨论Release plan周五之前完成报告",
+            "metric": "MER",
+            "strict": 0.05263157894736842,
+            "simplified": 0.05263157894736842,
+            "detail": {
+              "n": 19,
+              "S": 0,
+              "D": 1,
+              "I": 0
+            },
+            "target": 0.2,
+            "pass": true
+          },
+          "wholeFile": {
+            "text": "今天會議我們討論Release Plan週五之前完成報告",
+            "metric": "MER",
+            "strict": 0.42105263157894735,
+            "simplified": 0.05263157894736842,
+            "detail": {
+              "n": 19,
+              "S": 0,
+              "D": 1,
+              "I": 0
+            },
+            "target": 0.2,
+            "pass": true,
+            "upstreamMs": 556,
+            "inferenceMs": 547
+          },
+          "latency": {
+            "segments": 1,
+            "lastSegmentWaitMs": 252,
+            "finalCaptionMs": 891,
+            "firstCaptionMs": 5272,
+            "perSegment": [
+              {
+                "browserPrepMs": 34,
+                "requestMs": 606,
+                "upstreamMs": 592,
+                "inferenceMs": 581,
+                "gatewayAndNetworkMs": 25,
+                "text": "今天會議我們討論Release plan週五之前完成報告"
+              }
+            ]
+          }
+        },
+        {
+          "file": "zh-plan.wav",
+          "seconds": 5.38,
+          "speechEndSeconds": 4.62,
+          "reference": "我们今天确认发布计划，下一步由产品团队整理反馈。",
+          "available": true,
+          "chain": {
+            "text": "我们今天确认发布计划 再一步由产品团对整理访问",
+            "metric": "CER",
+            "strict": 0.18181818181818182,
+            "simplified": 0.18181818181818182,
+            "detail": {
+              "n": 22,
+              "S": 4,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": false
+          },
+          "wholeFile": {
+            "text": "我們今天確認發布計劃 下一步有產品團對整理訪問",
+            "metric": "CER",
+            "strict": 0.5454545454545454,
+            "simplified": 0.18181818181818182,
+            "detail": {
+              "n": 22,
+              "S": 4,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": false,
+            "upstreamMs": 704,
+            "inferenceMs": 696
+          },
+          "latency": {
+            "segments": 1,
+            "lastSegmentWaitMs": 285,
+            "finalCaptionMs": 1059,
+            "firstCaptionMs": 5685,
+            "perSegment": [
+              {
+                "browserPrepMs": 37,
+                "requestMs": 738,
+                "upstreamMs": 721,
+                "inferenceMs": 711,
+                "gatewayAndNetworkMs": 27,
+                "text": "我們今天確認發布計劃 再一步由產品團對整理訪問"
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "check": "白名单外 https 站点",
+          "pass": true,
+          "detail": "本机服务在运行，但不允许当前网页（https://not-allowed.test）访问（CORS）。用语流本机服务时，"
+        },
+        {
+          "check": "本机页面诊断",
+          "pass": true,
+          "detail": "本机服务连接正常。✓ 语音识别上游在运行：http://127.0.0.1:40"
+        }
+      ]
+    },
+    {
+      "model": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17",
+      "modelLoadMs": 1147,
+      "fixtures": [
+        {
+          "file": "en-jfk.wav",
+          "seconds": 12.6,
+          "speechEndSeconds": 11.6,
+          "reference": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+          "available": true,
+          "chain": {
+            "text": "And so my fellow Americans. Ask not. What your country can do for you. Ask what you can do for your country.",
+            "metric": "WER",
+            "strict": 0,
+            "simplified": 0,
+            "detail": {
+              "n": 22,
+              "S": 0,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": true
+          },
+          "wholeFile": {
+            "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+            "metric": "WER",
+            "strict": 0,
+            "simplified": 0,
+            "detail": {
+              "n": 22,
+              "S": 0,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": true,
+            "upstreamMs": 701,
+            "inferenceMs": 618
+          },
+          "latency": {
+            "segments": 4,
+            "lastSegmentWaitMs": -346,
+            "finalCaptionMs": -162,
+            "firstCaptionMs": 3304,
+            "perSegment": [
+              {
+                "browserPrepMs": 24,
+                "requestMs": 210,
+                "upstreamMs": 194,
+                "inferenceMs": 186,
+                "gatewayAndNetworkMs": 24,
+                "text": "And so my fellow Americans."
+              },
+              {
+                "browserPrepMs": 11,
+                "requestMs": 159,
+                "upstreamMs": 148,
+                "inferenceMs": 141,
+                "gatewayAndNetworkMs": 18,
+                "text": "Ask not."
+              },
+              {
+                "browserPrepMs": 15,
+                "requestMs": 209,
+                "upstreamMs": 195,
+                "inferenceMs": 186,
+                "gatewayAndNetworkMs": 23,
+                "text": "What your country can do for you."
+              },
+              {
+                "browserPrepMs": 11,
+                "requestMs": 173,
+                "upstreamMs": 161,
+                "inferenceMs": 152,
+                "gatewayAndNetworkMs": 21,
+                "text": "Ask what you can do for your country."
+              }
+            ]
+          }
+        },
+        {
+          "file": "mixed-zh-en.wav",
+          "seconds": 5.12,
+          "speechEndSeconds": 4.36,
+          "reference": "今天的会议我们讨论 release plan，周五之前完成报告。",
+          "available": true,
+          "chain": {
+            "text": "今天的会议我们讨论rease plan，周五之前完成报告。",
+            "metric": "MER",
+            "strict": 0.05263157894736842,
+            "simplified": 0.05263157894736842,
+            "detail": {
+              "n": 19,
+              "S": 1,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.2,
+            "pass": true
+          },
+          "wholeFile": {
+            "text": "今天的会议我们讨论rease plan，周五之前完成报告。",
+            "metric": "MER",
+            "strict": 0.05263157894736842,
+            "simplified": 0.05263157894736842,
+            "detail": {
+              "n": 19,
+              "S": 1,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.2,
+            "pass": true,
+            "upstreamMs": 268,
+            "inferenceMs": 259
+          },
+          "latency": {
+            "segments": 1,
+            "lastSegmentWaitMs": 296,
+            "finalCaptionMs": 628,
+            "firstCaptionMs": 4996,
+            "perSegment": [
+              {
+                "browserPrepMs": 42,
+                "requestMs": 289,
+                "upstreamMs": 270,
+                "inferenceMs": 260,
+                "gatewayAndNetworkMs": 29,
+                "text": "今天的会议我们讨论rease plan，周五之前完成报告。"
+              }
+            ]
+          }
+        },
+        {
+          "file": "zh-plan.wav",
+          "seconds": 5.38,
+          "speechEndSeconds": 4.62,
+          "reference": "我们今天确认发布计划，下一步由产品团队整理反馈。",
+          "available": true,
+          "chain": {
+            "text": "我们今天确认发布计划，再一步由产品团队整理反馈。",
+            "metric": "CER",
+            "strict": 0.045454545454545456,
+            "simplified": 0.045454545454545456,
+            "detail": {
+              "n": 22,
+              "S": 1,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": true
+          },
+          "wholeFile": {
+            "text": "我们今天确认发布计划，再一步由产品团队整理反馈。",
+            "metric": "CER",
+            "strict": 0.045454545454545456,
+            "simplified": 0.045454545454545456,
+            "detail": {
+              "n": 22,
+              "S": 1,
+              "D": 0,
+              "I": 0
+            },
+            "target": 0.15,
+            "pass": true,
+            "upstreamMs": 284,
+            "inferenceMs": 275
+          },
+          "latency": {
+            "segments": 1,
+            "lastSegmentWaitMs": 235,
+            "finalCaptionMs": 550,
+            "firstCaptionMs": 5183,
+            "perSegment": [
+              {
+                "browserPrepMs": 35,
+                "requestMs": 281,
+                "upstreamMs": 263,
+                "inferenceMs": 252,
+                "gatewayAndNetworkMs": 29,
+                "text": "我们今天确认发布计划，再一步由产品团队整理反馈。"
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "check": "白名单外 https 站点",
+          "pass": true,
+          "detail": "本机服务在运行，但不允许当前网页（https://not-allowed.test）访问（CORS）。用语流本机服务时，"
+        },
+        {
+          "check": "本机页面诊断",
+          "pass": true,
+          "detail": "本机服务连接正常。✓ 语音识别上游在运行：http://127.0.0.1:42"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""语流 · 轻量本机识别上游（sherpa-onnx + Whisper ONNX）。
+"""语流 · 轻量本机识别上游（sherpa-onnx：Whisper 或 SenseVoice ONNX）。
 
 和 whisper.cpp 的 whisper-server 接口一致（POST /inference，也接受 /v1/audio/transcriptions），
 给 yuliu-local 网关当上游用。用途：
@@ -11,8 +11,11 @@
 
 用法：
   python3 scripts/local-service/sherpa_asr_server.py --model-dir <sherpa-onnx-whisper-tiny 目录> [--port 8080]
-模型下载（约 116 MB）：
-  https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.tar.bz2
+模型下载：
+  Whisper tiny（约 116 MB）：https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.tar.bz2
+  SenseVoice int8（约 163 MB，中文 / 中英混合更准，自带标点）：
+    https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+目录里有 *-encoder.int8.onnx 视为 Whisper；有 model.int8.onnx + tokens.txt 视为 SenseVoice。
 """
 import argparse
 import io
@@ -59,8 +62,11 @@ def read_wav(data):
     return rate, samples
 
 
+SENSE_VOICE_LANGUAGES = {"zh": "zh", "en": "en", "ja": "ja", "ko": "ko", "yue": "yue"}
+
+
 class Recognizers:
-    """每种语言一个识别器（Whisper 的语言在创建时指定；空字符串 = 自动检测）。"""
+    """每种语言一个识别器（语言在创建时指定；空字符串 = 自动检测）。"""
 
     def __init__(self, model_dir, threads):
         self.model_dir = model_dir
@@ -71,14 +77,28 @@ class Recognizers:
         for name in os.listdir(model_dir):
             if name.endswith("-encoder.int8.onnx"):
                 prefix = name[: -len("-encoder.int8.onnx")]
+        self.kind = "whisper"
+        if not prefix and os.path.exists(os.path.join(model_dir, "model.int8.onnx")) and os.path.exists(os.path.join(model_dir, "tokens.txt")):
+            self.kind = "sense-voice"
+            prefix = os.path.basename(os.path.normpath(model_dir))
         if not prefix:
-            raise SystemExit(f"在 {model_dir} 里没找到 *-encoder.int8.onnx，确认解压的是 sherpa-onnx-whisper-* 模型")
+            raise SystemExit(f"在 {model_dir} 里没找到 *-encoder.int8.onnx（Whisper）或 model.int8.onnx + tokens.txt（SenseVoice）")
         self.prefix = prefix
 
     def get(self, language):
         import sherpa_onnx
 
         with self.lock:
+            if self.kind == "sense-voice":
+                language = SENSE_VOICE_LANGUAGES.get(language.split("-")[0].lower(), "") if language else ""
+            if language not in self.cache and self.kind == "sense-voice":
+                self.cache[language] = sherpa_onnx.OfflineRecognizer.from_sense_voice(
+                    model=os.path.join(self.model_dir, "model.int8.onnx"),
+                    tokens=os.path.join(self.model_dir, "tokens.txt"),
+                    language=language or "auto",
+                    use_itn=True,  # 输出标点和数字规范化
+                    num_threads=self.threads,
+                )
             if language not in self.cache:
                 d, p = self.model_dir, self.prefix
                 self.cache[language] = sherpa_onnx.OfflineRecognizer.from_whisper(
@@ -133,7 +153,7 @@ def make_handler(recognizers):
             recognizer.decode_stream(stream)
             self.send_json(200, {
                 "text": stream.result.text.strip(),
-                "language": getattr(stream.result, "lang", "") or language,
+                "language": (getattr(stream.result, "lang", "") or language).strip("<|>"),
                 "audio_seconds": round(len(samples) / rate, 2),
                 "inference_ms": round((time.time() - started) * 1000),
             })
@@ -152,7 +172,7 @@ def main():
     recognizers = Recognizers(args.model_dir, args.threads)
     recognizers.get("")  # 启动时先加载自动识别模型，第一句不卡
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(recognizers))
-    print(f"sherpa-onnx Whisper 识别服务：http://127.0.0.1:{args.port}/inference（模型 {recognizers.prefix}）", flush=True)
+    print(f"sherpa-onnx {'SenseVoice' if recognizers.kind == 'sense-voice' else 'Whisper'} 识别服务：http://127.0.0.1:{args.port}/inference（模型 {recognizers.prefix}）", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

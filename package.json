@@ -23,6 +23,7 @@
     "local:service": "node scripts/local-service/yuliu-local.mjs",
     "local:check": "node scripts/local-service/yuliu-local.mjs --check",
     "test:real-asr": "node tests/e2e/real-asr-chain.mjs",
+    "test:real-long": "node tests/e2e/real-long-session.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "db:generate": "drizzle-kit generate",
     "test:history": "node tests/e2e/history.mjs --out docs/evidence/history-e2e.json",
