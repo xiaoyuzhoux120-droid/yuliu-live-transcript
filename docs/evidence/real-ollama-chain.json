@@ -1,0 +1,300 @@
+{
+  "date": "2026-12-15T05:28:19.583Z",
+  "environment": "Linux x86_64，4 核 CPU，无 GPU；Chromium（Playwright）；页面来源 https://live-transcript.test（真实 CSP）",
+  "asrModel": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17",
+  "textModel": "qwen3:1.7b",
+  "ollama": "0.40.22",
+  "audioSeconds": 28.4,
+  "sessions": {
+    "both": {
+      "lines": [
+        {
+          "text": "我们今天确认发布计划，再一步由产品团队整理反馈。",
+          "translation": "We today confirm the release plan, and further by the product team to provide feedback."
+        },
+        {
+          "text": "今天的会议我们讨论rease plan。",
+          "translation": "Today's meeting we discussed the release plan."
+        },
+        {
+          "text": "周五之前完成报告。",
+          "translation": "Complete the report by Friday."
+        },
+        {
+          "text": "And so my fellow America.",
+          "translation": ""
+        },
+        {
+          "text": "Ask not.",
+          "translation": ""
+        },
+        {
+          "text": "What your country can do for you.",
+          "translation": ""
+        },
+        {
+          "text": "Ask what you can do for your country.",
+          "translation": ""
+        }
+      ],
+      "summaryState": "done",
+      "summary": {
+        "title": "发布计划确认",
+        "summary": "会议讨论了发布计划，确认由产品团队整理反馈，并要求周五前完成报告。会议强调了协作与责任。",
+        "key_points": [
+          "确认发布计划，由产品团队整理反馈，[S1]",
+          "要求周五前完成报告，[S1]"
+        ],
+        "decisions": [],
+        "action_items": [],
+        "open_questions": []
+      },
+      "translateRequests": [
+        {
+          "ms": 3015,
+          "status": 200,
+          "usage": {
+            "prompt_tokens": 215,
+            "prompt_tokens_details": {
+              "cached_tokens": 1
+            },
+            "completion_tokens": 18,
+            "total_tokens": 233
+          }
+        },
+        {
+          "ms": 1895,
+          "status": 200,
+          "usage": {
+            "prompt_tokens": 247,
+            "prompt_tokens_details": {
+              "cached_tokens": 173
+            },
+            "completion_tokens": 21,
+            "total_tokens": 268
+          }
+        }
+      ],
+      "summaryRequests": [
+        {
+          "ms": 6486,
+          "status": 200,
+          "usage": {
+            "prompt_tokens": 369,
+            "prompt_tokens_details": {
+              "cached_tokens": 4
+            },
+            "completion_tokens": 97,
+            "total_tokens": 466
+          }
+        }
+      ],
+      "translationLatencyMs": [
+        2814,
+        4333,
+        5577
+      ]
+    },
+    "notesOnly": {
+      "lines": 6,
+      "summaryState": "failed",
+      "chat": [
+        {
+          "kind": "summary",
+          "recording": false,
+          "status": 502,
+          "content": "连不上Ollama（http://127.0.0.1:43831）。请启动 Ollama App，或在终端运行 ollama serve"
+        },
+        {
+          "kind": "summary",
+          "recording": false,
+          "status": 502,
+          "content": "连不上Ollama（http://127.0.0.1:43831）。请启动 Ollama App，或在终端运行 ollama serve"
+        }
+      ],
+      "toasts": [
+        "已新建记录",
+        "已关闭翻译，只记录原文",
+        "翻译或总结模型连接失败，已保留原始转写"
+      ],
+      "retry": {
+        "state": "done",
+        "ms": 4152,
+        "data": {
+          "title": "发布计划确认",
+          "summary": "会议讨论了发布计划，确认由产品团队整理反馈，并明确周五前完成报告。",
+          "key_points": [
+            "确认发布计划，由产品团队整理反馈，周五前完成报告。"
+          ],
+          "decisions": [],
+          "action_items": [],
+          "open_questions": []
+        },
+        "error": ""
+      }
+    },
+    "audioOnly": {
+      "toggledAfterLines": 1,
+      "translateBefore": 0,
+      "translateAfter": 0,
+      "lines": [
+        {
+          "text": "我们今天确认发布计划，再一步由产品团队整理反馈。",
+          "translation": "We today confirm the release plan, and further by the product team to provide feedback."
+        },
+        {
+          "text": "今天的会议我们讨论rease plan，周五之前完成报告。",
+          "translation": ""
+        },
+        {
+          "text": "And so my fellow Americans.",
+          "translation": ""
+        },
+        {
+          "text": "Ask not.",
+          "translation": ""
+        },
+        {
+          "text": "What your country can do for you.",
+          "translation": ""
+        },
+        {
+          "text": "Ask what you can do for your country.",
+          "translation": ""
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "id": "smxo9i0yqilmh6",
+      "title": "真实链路：只保存原音频",
+      "keep": {
+        "notes": false,
+        "audio": true
+      },
+      "lines": 0,
+      "translated": 0,
+      "summary": "none",
+      "audioTakes": 1
+    },
+    {
+      "id": "smxo9harocdadb",
+      "title": "真实链路：只保存纪要",
+      "keep": {
+        "notes": true,
+        "audio": false
+      },
+      "lines": 6,
+      "translated": 0,
+      "summary": "failed",
+      "audioTakes": 0
+    },
+    {
+      "id": "smxo9gfz7dmygj",
+      "title": "真实链路：都保存",
+      "keep": {
+        "notes": true,
+        "audio": true
+      },
+      "lines": 7,
+      "translated": 3,
+      "summary": "done",
+      "audioTakes": 1
+    }
+  ],
+  "checks": [
+    {
+      "name": "翻译开：含中文的句子都有译文，没有思考过程混进译文",
+      "ok": true,
+      "detail": "[{\"text\":\"我们今天确认发布计划，再一步由产品团队整理反馈。\",\"translation\":\"We today confirm the release plan, and further by the product team to provide feedback.\"},{\"text\":\"今天的会议我们讨论rease plan。\",\"translation\":\"Today's meeting we discussed the release plan.\"},{\"text\":\"周五之前完成报告。\",\"translation\":\"Complete the report by Friday.\"},{\"text\":\"And so my fellow America.\",\"translation\":\"\"},{\"text\":\"Ask not.\",\"translation\":\"\"},{\"text\":\"What your country can do for you.\",\"translation\":\"\"},{\"text\":\"Ask what you can do for your country.\",\"translation\":\"\"}]"
+    },
+    {
+      "name": "已是目标语言（英文）的句子不发翻译、不重复显示",
+      "ok": true,
+      "detail": "{\"english\":4,\"translateRequests\":2}"
+    },
+    {
+      "name": "中文/中英混合句译成英文（译文以拉丁字母为主）",
+      "ok": true,
+      "detail": "[\"We today confirm the release plan, and further by the product team to provide feedback.\",\"Today's meeting we discussed the release plan.\",\"Complete the report by Friday.\"]"
+    },
+    {
+      "name": "真实 Ollama 生成纪要（有标题和要点，不是逐字稿）",
+      "ok": true,
+      "detail": "{\"title\":\"发布计划确认\",\"summary\":\"会议讨论了发布计划，确认由产品团队整理反馈，并要求周五前完成报告。会议强调了协作与责任。\",\"key_points\":[\"确认发布计划，由产品团队整理反馈，[S1]\",\"要求周五前完成报告，[S1]\"],\"decisions\":[],\"action_items\":[],\"open_questions\":[]}"
+    },
+    {
+      "name": "翻译关：录音期间不发任何翻译请求",
+      "ok": true,
+      "detail": "[\"summary\",\"summary\"]"
+    },
+    {
+      "name": "Ollama 被关：纪要失败，逐字稿保留并提示原因",
+      "ok": true,
+      "detail": "{\"state\":\"failed\",\"error\":\"HTTP 502\"}"
+    },
+    {
+      "name": "录音中途关翻译：之后不再发翻译请求，后面的句子没有译文",
+      "ok": true,
+      "detail": "{\"toggledAfterLines\":1,\"translateBefore\":0,\"translateAfter\":0,\"lines\":[{\"text\":\"我们今天确认发布计划，再一步由产品团队整理反馈。\",\"translation\":\"We today confirm the release plan, and further by the product team to provide feedback.\"},{\"text\":\"今天的会议我们讨论rease plan，周五之前完成报告。\",\"translation\":\"\"},{\"text\":\"And so my fellow Americans.\",\"translation\":\"\"},{\"text\":\"Ask not.\",\"translation\":\"\"},{\"text\":\"What your country can do for you.\",\"translation\":\"\"},{\"text\":\"Ask what you can do for your country.\",\"translation\":\"\"}]}"
+    },
+    {
+      "name": "刷新后“都保存”：逐字稿、译文、纪要、原音频都在",
+      "ok": true,
+      "detail": "{\"id\":\"smxo9gfz7dmygj\",\"title\":\"真实链路：都保存\",\"keep\":{\"notes\":true,\"audio\":true},\"lines\":7,\"translated\":3,\"summary\":\"done\",\"audioTakes\":1}"
+    },
+    {
+      "name": "刷新后“只保存纪要”：有逐字稿、纪要失败可重试、没有原音频",
+      "ok": true,
+      "detail": "{\"id\":\"smxo9harocdadb\",\"title\":\"真实链路：只保存纪要\",\"keep\":{\"notes\":true,\"audio\":false},\"lines\":6,\"translated\":0,\"summary\":\"failed\",\"audioTakes\":0}"
+    },
+    {
+      "name": "刷新后“只保存原音频”：没有逐字稿和纪要，只有音频",
+      "ok": true,
+      "detail": "{\"id\":\"smxo9i0yqilmh6\",\"title\":\"真实链路：只保存原音频\",\"keep\":{\"notes\":false,\"audio\":true},\"lines\":0,\"translated\":0,\"summary\":\"none\",\"audioTakes\":1}"
+    },
+    {
+      "name": "“不保存”的那次不在历史里",
+      "ok": true,
+      "detail": "[\"smxo9i0yqilmh6\",\"smxo9harocdadb\",\"smxo9gfz7dmygj\"]"
+    },
+    {
+      "name": "历史详情显示真实纪要并可回放原音频",
+      "ok": true,
+      "detail": "{\"text\":\"← 返回列表\\n真实链路：都保存\\n改名\\n2026/12/15 05:28 · 00:32 · 纪要 + 原音频\\n保存位置：本浏览器 IndexedDB · 最后更新 2026/12/15 05:28\\n纪要\\n发布计划确认\\n\\n会议讨论了发布计划，确认由产品团队整理反馈，并要求周五前完成报告。会议强调了协作与责任。\\n\\n核心结论\\n确认发布计划，由产品团队整理反馈，[S1]\\n要求周五前完成报告，[S1]\\n原音频\\n原音频 · 145.2 KB · 00:33\\n下载\\n逐字稿\\n\\n00:00 说话人 1 我们今天确认发布计划，再一步由产品团队整理反馈。\\nWe today confirm the release plan, and further by the product team to provide feedback.\\n\\n00:05 说话人 1 今天的会议我们讨论rease plan。\\nToday's meeting we discussed the release plan.\\n\\n00:10 说话人 1 周五之前完成报告。\\nComplete the report by Friday.\\n\\n00:12 说话人 1 And so my fellow America.\\n\\n00:17 说话人 1 Ask not.\\n\\n00:19 说话人 1 What your country can do for you.\",\"duration\":32.49,\"played\":0.721474}"
+    },
+    {
+      "name": "“只保存原音频”的详情：有回放，没有“生成纪要”",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "“只保存纪要”的详情：没有回放",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ollama 恢复后，刷新页面在历史详情重试纪要成功",
+      "ok": true,
+      "detail": "{\"state\":\"done\",\"ms\":4152,\"data\":{\"title\":\"发布计划确认\",\"summary\":\"会议讨论了发布计划，确认由产品团队整理反馈，并明确周五前完成报告。\",\"key_points\":[\"确认发布计划，由产品团队整理反馈，周五前完成报告。\"],\"decisions\":[],\"action_items\":[],\"open_questions\":[]},\"error\":\"\"}"
+    },
+    {
+      "name": "重试得到的纪要刷新后仍在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "没有请求发往本机以外的地址（只有测试站点和 127.0.0.1）",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "problems": [],
+  "textModelSource": "Qwen 官方 Qwen3-1.7B-GGUF（Q8_0，经 Kaggle qwen-lm/qwen-3 下载），ollama create 导入；模板按官方 qwen3 写法，支持关闭思考"
+}

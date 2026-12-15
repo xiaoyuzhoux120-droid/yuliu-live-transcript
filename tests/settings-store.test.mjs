@@ -92,3 +92,14 @@ test("存储不可用：读取返回错误而不抛出；保存返回 ok=false",
   assert.equal(S.save(null, good).ok, false);
   assert.equal(S.clear(throwing), false);
 });
+
+test("浏览器内模型：记住选中的模型与下载源；非法 id、未知下载源（含自建地址）不保存", () => {
+  const ok = S.sanitize({ speech: { mode: "local", localModel: "onnx-community/whisper-tiny", localHost: "https://hf-mirror.com/" } });
+  assert.deepEqual(ok.settings.speech, { mode: "local", localModel: "onnx-community/whisper-tiny", localHost: "https://hf-mirror.com/" });
+  assert.deepEqual(ok.dropped, []);
+  const bad = S.sanitize({ speech: { localModel: "../../etc/passwd", localHost: "https://evil.example/?token=abc" } });
+  assert.deepEqual(bad.settings.speech, {});
+  assert.deepEqual(bad.dropped.map((d) => d.field).sort(), ["speech.localHost", "speech.localModel"]);
+  const secret = S.sanitize({ speech: { localModel: "x/sk-abcdefghijklmnopqrstu" } });
+  assert.equal(secret.settings.speech.localModel, undefined);
+});

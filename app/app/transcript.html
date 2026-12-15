@@ -64,6 +64,9 @@
     .save-option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer}.save-option input{margin-top:3px;width:17px;height:17px}.save-option span{display:grid;gap:3px}.save-option strong{font-size:14px}.save-option small{font-size:12px;color:var(--muted);line-height:1.45}.save-option:has(input:checked){border-color:#37bd8d;background:#f5fcf9}.save-option:has(input:disabled){opacity:.6;cursor:default}
     .simplify-row{display:flex;gap:8px;align-items:center;font-size:12px;color:#36544d;margin:0 0 10px}.save-error{margin:0;padding:10px 12px;border-radius:10px;background:#fff0ef;color:#a43a35;font-size:12px;line-height:1.5}.save-error[hidden]{display:none}.save-panel .dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.save-panel .primary:disabled{opacity:.5;cursor:default}
     @media(max-width:520px){.history-filter{flex-wrap:wrap}.history-filter .select{width:100%}.save-panel{padding:16px}.save-panel .dialog-actions button{flex:1}}
+    /* 手机：开始/停止录音按钮固定在屏幕底部（实测 390×844 时它在第 1052px，要先往下滑）；overflow:clip 才能让 sticky 生效 */
+    /* 历史抽屉与保存对话框里的按钮至少 44px 高（实测“返回列表”只有 15px、导出/改名 32px，手指不好点） */
+    @media(max-width:900px){.recorder{overflow:clip;min-width:0}.recorder .controls{position:sticky;bottom:0;z-index:3;box-shadow:0 -8px 18px rgba(16,35,33,.07)}.drawer-panel button,.save-panel button,.drawer-panel .select{min-height:44px}}
   </style>
 </head>
 <body>
@@ -148,10 +151,10 @@
   <div class="caption-view" id="captionView" hidden><button type="button" class="caption-exit" id="captionExit" data-zh="退出字幕模式 Esc" data-en="Exit captions Esc">退出字幕模式 Esc</button><div class="caption-stage" id="captionStage" aria-live="polite"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/speech-core.js?v=1"></script>
   <script src="/ai-engine.js?v=3"></script>
-  <script src="/local-asr.js?v=2"></script>
+  <script src="/local-asr.js?v=3"></script>
   <script src="/history-store.js?v=1"></script>
-  <script src="/settings-store.js?v=1"></script>
-  <script src="/transcript.js?v=10"></script>
-  <script src="/local-models-ui.js?v=2"></script>
+  <script src="/settings-store.js?v=2"></script>
+  <script src="/transcript.js?v=11"></script>
+  <script src="/local-models-ui.js?v=3"></script>
 </body>
 </html>

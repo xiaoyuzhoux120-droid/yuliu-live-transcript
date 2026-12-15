@@ -1623,7 +1623,7 @@ function settingsStorage() {
 function settingsSnapshot() {
   return {
     text: { provider: config.provider, endpoint: config.endpoint, model: config.model, mode: config.mode, summaryModel: config.summaryModel },
-    speech: { mode: speechConfig.mode, provider: speechConfig.provider, model: speechConfig.model, serverUrl: speechConfig.serverUrl, serverModel: speechConfig.serverModel },
+    speech: { mode: speechConfig.mode, provider: speechConfig.provider, model: speechConfig.model, serverUrl: speechConfig.serverUrl, serverModel: speechConfig.serverModel, localModel: speechConfig.localModel, localHost: speechConfig.localHost },
   };
 }
 
@@ -1667,6 +1667,9 @@ function restoreSettings() {
   if (speech.model) { $("#speechModel").value = speech.model; speechConfig.model = speech.model; }
   if (speech.serverUrl && !(LocalASR?.checkLocalServerUrl(speech.serverUrl))) { $("#serverUrl").value = speech.serverUrl; speechConfig.serverUrl = speech.serverUrl; }
   if (speech.serverModel) { $("#serverModel").value = speech.serverModel; speechConfig.serverModel = speech.serverModel; }
+  // 浏览器内模型：记住选中的模型和下载源，否则刷新后回到默认模型，已下载的模型会被当成“未下载”
+  if (speech.localModel && LocalASR?.findModel(speech.localModel)) speechConfig.localModel = speech.localModel;
+  if (speech.localHost && LocalASR && Object.values(LocalASR.MODEL_HOSTS).some((host) => host.url === speech.localHost)) speechConfig.localHost = speech.localHost;
   if (speech.mode) { $("#speechMode").value = speech.mode; speechConfig.mode = speech.mode; }
   settingsSaved = true;
   updateSpeechSupport();

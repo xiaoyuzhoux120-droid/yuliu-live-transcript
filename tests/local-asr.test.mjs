@@ -44,6 +44,22 @@ test("多文件下载进度按字节汇总", () => {
   assert.equal(tracker.update(null).files, 3);
 });
 
+test("下载进度不倒退：小文件先下完时按预估大小算，全部下完才到 100%", () => {
+  // 实测（docs/evidence/real-browser-model.json）：修复前先显示“25% · 0.1 MB / 0.3 MB”，大文件开始后掉到“1%”
+  const MB = 1024 * 1024;
+  const tracker = L.createProgressTracker({ expectedBytes: 60 * MB });
+  let snap = tracker.update({ status: "progress", file: "config.json", loaded: 0.1 * MB, total: 0.3 * MB });
+  assert.ok(snap.ratio < 0.01, `小文件阶段不应显示 25%：${snap.ratio}`);
+  const ratios = [snap.ratio];
+  for (const [file, loaded, total] of [["config.json", 0.3 * MB, 0.3 * MB], ["decoder.onnx", 1 * MB, 63 * MB], ["decoder.onnx", 30 * MB, 63 * MB], ["decoder.onnx", 63 * MB, 63 * MB]]) {
+    ratios.push(tracker.update({ status: "progress", file, loaded, total }).ratio);
+  }
+  assert.ok(ratios.every((r, i) => i === 0 || r >= ratios[i - 1]), `进度应单调：${ratios}`);
+  assert.ok(ratios.at(-1) < 1, "还有文件没标记完成时不到 100%");
+  tracker.update({ status: "done", file: "config.json" });
+  assert.equal(tracker.update({ status: "done", file: "decoder.onnx" }).ratio, 1);
+});
+
 test("PCM 编码成 16 kHz 16-bit WAV", () => {
   const wav = new DataView(L.encodeWav(new Float32Array([0, 1, -1, 2])));
   const tag = (o) => String.fromCharCode(...new Uint8Array(wav.buffer, o, 4));

@@ -1,0 +1,413 @@
+{
+  "date": "2026-12-15T05:32:15.281Z",
+  "chromium": "158.0.8127.88",
+  "note": "Chromium 移动端模拟（isMobile + hasTouch），不是真机",
+  "viewports": {
+    "390×844": {
+      "toastSummaryFail": {
+        "ok": true,
+        "inside": true,
+        "covered": 0,
+        "clipped": false,
+        "rect": [
+          98,
+          780,
+          293,
+          838
+        ],
+        "text": "翻译或总结模型连接失败，已保留原始转写"
+      },
+      "quota": {
+        "quota": {
+          "ok": true,
+          "inside": true,
+          "covered": 0,
+          "clipped": false,
+          "rect": [
+            71,
+            452,
+            349,
+            487
+          ],
+          "text": "15.0 KB · 00:03 · ⚠ 空间不足，未完整写入存储；保存时会重试，也可先下载"
+        },
+        "quotaDownload": {
+          "w": 334,
+          "h": 44,
+          "inView": true
+        }
+      },
+      "list": [
+        {
+          "id": "smxo9llzcy9i7f",
+          "w": 358,
+          "h": 112,
+          "text": "手机验收：纪要失败 2026/12/15 05:32 · 00:03 · 1 段 纪要纪要失败·可重试 预算审批还没有结"
+        },
+        {
+          "id": "smxo9licnd4tnr",
+          "w": 358,
+          "h": 112,
+          "text": "手机验收：都保存 2026/12/15 05:32 · 00:03 · 2 段 纪要 + 原音频▶ 16.4 KB 确认"
+        }
+      ],
+      "listSmallTargets": [],
+      "detailSmallTargets": [],
+      "exports": {
+        "md": {
+          "name": "yuliu-20261215-0532.md",
+          "bytes": 238,
+          "hasTitle": true,
+          "hasLine": true
+        },
+        "txt": {
+          "name": "yuliu-20261215-0532.txt",
+          "bytes": 151,
+          "hasTitle": false,
+          "hasLine": true
+        },
+        "srt": {
+          "name": "yuliu-20261215-0532.srt",
+          "bytes": 88,
+          "hasTitle": false,
+          "hasLine": true
+        },
+        "audio": {
+          "name": "yuliu-20261215-0532.webm",
+          "bytes": 16775
+        }
+      },
+      "retryToast": {
+        "ok": true,
+        "inside": true,
+        "covered": 0,
+        "clipped": false,
+        "rect": [
+          98,
+          742,
+          293,
+          818
+        ],
+        "text": "纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试",
+        "ms": 887
+      },
+      "settingsToast": {
+        "ok": true,
+        "inside": true,
+        "covered": 0,
+        "clipped": false,
+        "rect": [
+          98,
+          742,
+          293,
+          818
+        ],
+        "text": "本机服务只能是 localhost 或 127.0.0.1，音频不会发到其他机器"
+      }
+    },
+    "360×640": {
+      "toastSummaryFail": {
+        "ok": true,
+        "inside": true,
+        "covered": 0,
+        "clipped": false,
+        "rect": [
+          90,
+          576,
+          270,
+          634
+        ],
+        "text": "翻译或总结模型连接失败，已保留原始转写"
+      },
+      "quota": {
+        "quota": {
+          "ok": true,
+          "inside": true,
+          "covered": 0,
+          "clipped": false,
+          "rect": [
+            71,
+            350,
+            319,
+            384
+          ],
+          "text": "15.0 KB · 00:03 · ⚠ 空间不足，未完整写入存储；保存时会重试，也可先下载"
+        },
+        "quotaDownload": {
+          "w": 304,
+          "h": 44,
+          "inView": true
+        }
+      },
+      "list": [
+        {
+          "id": "smxo9lzs7j8vat",
+          "w": 328,
+          "h": 112,
+          "text": "手机验收：纪要失败 2026/12/15 05:32 · 00:03 · 1 段 纪要纪要失败·可重试 预算审批还没有结"
+        },
+        {
+          "id": "smxo9lw90fa1n8",
+          "w": 328,
+          "h": 112,
+          "text": "手机验收：都保存 2026/12/15 05:32 · 00:03 · 2 段 纪要 + 原音频▶ 16.3 KB 确认"
+        }
+      ],
+      "listSmallTargets": [],
+      "detailSmallTargets": [],
+      "exports": {
+        "md": {
+          "name": "yuliu-20261215-0532.md",
+          "bytes": 238,
+          "hasTitle": true,
+          "hasLine": true
+        },
+        "txt": {
+          "name": "yuliu-20261215-0532.txt",
+          "bytes": 151,
+          "hasTitle": false,
+          "hasLine": true
+        },
+        "srt": {
+          "name": "yuliu-20261215-0532.srt",
+          "bytes": 88,
+          "hasTitle": false,
+          "hasLine": true
+        },
+        "audio": {
+          "name": "yuliu-20261215-0532.webm",
+          "bytes": 16739
+        }
+      },
+      "retryToast": {
+        "ok": true,
+        "inside": true,
+        "covered": 0,
+        "clipped": false,
+        "rect": [
+          90,
+          538,
+          270,
+          614
+        ],
+        "text": "纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试",
+        "ms": 881
+      },
+      "settingsToast": {
+        "ok": true,
+        "inside": true,
+        "covered": 0,
+        "clipped": false,
+        "rect": [
+          90,
+          538,
+          270,
+          614
+        ],
+        "text": "本机服务只能是 localhost 或 127.0.0.1，音频不会发到其他机器"
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "[390×844] 主界面无横向滚动，录音按钮在首屏",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[25,784,137,832],\"text\":\"开始录音\"}"
+    },
+    {
+      "name": "[390×844] 往下滑动时录音按钮仍固定在屏幕底部",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[25,652,137,700],\"text\":\"开始录音\"}"
+    },
+    {
+      "name": "[390×844] 历史入口按钮在首屏可点",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[276,15,372,49],\"text\":\"最近记录0\"}"
+    },
+    {
+      "name": "[390×844] 保存对话框不超出屏幕宽度，“保存”按钮可滚动到并点中",
+      "ok": true,
+      "detail": "{\"right\":378,\"bottom\":683.390625,\"top\":160.609375,\"h\":522.78125,\"vh\":844,\"scrollable\":false}"
+    },
+    {
+      "name": "[390×844] 纪要失败的提示条完整显示在屏幕内、没被对话框盖住",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[98,780,293,838],\"text\":\"翻译或总结模型连接失败，已保留原始转写\"}"
+    },
+    {
+      "name": "[390×844] 空间不足：警告文字完整可见，“先下载原音频”按钮可点",
+      "ok": true,
+      "detail": "{\"quota\":{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[71,452,349,487],\"text\":\"15.0 KB · 00:03 · ⚠ 空间不足，未完整写入存储；保存时会重试，也可先下载\"},\"quotaDownload\":{\"w\":334,\"h\":44,\"inView\":true}}"
+    },
+    {
+      "name": "[390×844] 历史列表：2 条记录、无横向溢出，类型与标题可见",
+      "ok": true,
+      "detail": "[{\"id\":\"smxo9llzcy9i7f\",\"w\":358,\"h\":112,\"text\":\"手机验收：纪要失败 2026/12/15 05:32 · 00:03 · 1 段 纪要纪要失败·可重试 预算审批还没有结\"},{\"id\":\"smxo9licnd4tnr\",\"w\":358,\"h\":112,\"text\":\"手机验收：都保存 2026/12/15 05:32 · 00:03 · 2 段 纪要 + 原音频▶ 16.4 KB 确认\"}]"
+    },
+    {
+      "name": "[390×844] 历史抽屉里的按钮触控尺寸 ≥ 40px",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[390×844] 搜索可用",
+      "ok": true,
+      "detail": "命中 1"
+    },
+    {
+      "name": "[390×844] 详情无横向溢出，播放器在屏幕内",
+      "ok": true,
+      "detail": "{\"panel\":false,\"audioRight\":374,\"vw\":390}"
+    },
+    {
+      "name": "[390×844] 详情里的按钮触控尺寸 ≥ 40px",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[390×844] 原音频可回放",
+      "ok": true,
+      "detail": "currentTime=0.729044"
+    },
+    {
+      "name": "[390×844] 触屏导出：每种格式都含标题和逐字稿，原音频可下载",
+      "ok": true,
+      "detail": "{\"md\":{\"name\":\"yuliu-20261215-0532.md\",\"bytes\":238,\"hasTitle\":true,\"hasLine\":true},\"txt\":{\"name\":\"yuliu-20261215-0532.txt\",\"bytes\":151,\"hasTitle\":false,\"hasLine\":true},\"srt\":{\"name\":\"yuliu-20261215-0532.srt\",\"bytes\":88,\"hasTitle\":false,\"hasLine\":true},\"audio\":{\"name\":\"yuliu-20261215-0532.webm\",\"bytes\":16775}}"
+    },
+    {
+      "name": "[390×844] 改名可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[390×844] 失败记录：说明纪要生成失败，“重新生成纪要”按钮可点",
+      "ok": true,
+      "detail": "{\"inView\":true,\"h\":44}"
+    },
+    {
+      "name": "[390×844] 重试仍失败：提示条在抽屉之上完整可见",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[98,742,293,818],\"text\":\"纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试\"}"
+    },
+    {
+      "name": "[390×844] 接口恢复后在手机上重试成功",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[390×844] 删除需二次确认，确认提示可见；删除后列表剩 1 条",
+      "ok": true,
+      "detail": "{\"confirmToast\":{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[98,760,293,818],\"text\":\"再次点击确认删除：纪要、逐字稿和原音频都会删除\"},\"left\":1}"
+    },
+    {
+      "name": "[390×844] 设置错误（非本机地址）提示在弹窗之上完整可见",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[98,742,293,818],\"text\":\"本机服务只能是 localhost 或 127.0.0.1，音频不会发到其他机器\"}"
+    },
+    {
+      "name": "[390×844] 全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[360×640] 主界面无横向滚动，录音按钮在首屏",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[25,580,137,628],\"text\":\"开始录音\"}"
+    },
+    {
+      "name": "[360×640] 往下滑动时录音按钮仍固定在屏幕底部",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[25,580,137,628],\"text\":\"开始录音\"}"
+    },
+    {
+      "name": "[360×640] 历史入口按钮在首屏可点",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[246,15,342,49],\"text\":\"最近记录0\"}"
+    },
+    {
+      "name": "[360×640] 保存对话框不超出屏幕宽度，“保存”按钮可滚动到并点中",
+      "ok": true,
+      "detail": "{\"right\":348,\"bottom\":581.890625,\"top\":58.109375,\"h\":523.78125,\"vh\":640,\"scrollable\":false}"
+    },
+    {
+      "name": "[360×640] 纪要失败的提示条完整显示在屏幕内、没被对话框盖住",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[90,576,270,634],\"text\":\"翻译或总结模型连接失败，已保留原始转写\"}"
+    },
+    {
+      "name": "[360×640] 空间不足：警告文字完整可见，“先下载原音频”按钮可点",
+      "ok": true,
+      "detail": "{\"quota\":{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[71,350,319,384],\"text\":\"15.0 KB · 00:03 · ⚠ 空间不足，未完整写入存储；保存时会重试，也可先下载\"},\"quotaDownload\":{\"w\":304,\"h\":44,\"inView\":true}}"
+    },
+    {
+      "name": "[360×640] 历史列表：2 条记录、无横向溢出，类型与标题可见",
+      "ok": true,
+      "detail": "[{\"id\":\"smxo9lzs7j8vat\",\"w\":328,\"h\":112,\"text\":\"手机验收：纪要失败 2026/12/15 05:32 · 00:03 · 1 段 纪要纪要失败·可重试 预算审批还没有结\"},{\"id\":\"smxo9lw90fa1n8\",\"w\":328,\"h\":112,\"text\":\"手机验收：都保存 2026/12/15 05:32 · 00:03 · 2 段 纪要 + 原音频▶ 16.3 KB 确认\"}]"
+    },
+    {
+      "name": "[360×640] 历史抽屉里的按钮触控尺寸 ≥ 40px",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[360×640] 搜索可用",
+      "ok": true,
+      "detail": "命中 1"
+    },
+    {
+      "name": "[360×640] 详情无横向溢出，播放器在屏幕内",
+      "ok": true,
+      "detail": "{\"panel\":false,\"audioRight\":344,\"vw\":360}"
+    },
+    {
+      "name": "[360×640] 详情里的按钮触控尺寸 ≥ 40px",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "[360×640] 原音频可回放",
+      "ok": true,
+      "detail": "currentTime=0.720354"
+    },
+    {
+      "name": "[360×640] 触屏导出：每种格式都含标题和逐字稿，原音频可下载",
+      "ok": true,
+      "detail": "{\"md\":{\"name\":\"yuliu-20261215-0532.md\",\"bytes\":238,\"hasTitle\":true,\"hasLine\":true},\"txt\":{\"name\":\"yuliu-20261215-0532.txt\",\"bytes\":151,\"hasTitle\":false,\"hasLine\":true},\"srt\":{\"name\":\"yuliu-20261215-0532.srt\",\"bytes\":88,\"hasTitle\":false,\"hasLine\":true},\"audio\":{\"name\":\"yuliu-20261215-0532.webm\",\"bytes\":16739}}"
+    },
+    {
+      "name": "[360×640] 改名可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[360×640] 失败记录：说明纪要生成失败，“重新生成纪要”按钮可点",
+      "ok": true,
+      "detail": "{\"inView\":true,\"h\":44}"
+    },
+    {
+      "name": "[360×640] 重试仍失败：提示条在抽屉之上完整可见",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[90,538,270,614],\"text\":\"纪要生成失败：HTTP 500；逐字稿仍保留，可再次重试\"}"
+    },
+    {
+      "name": "[360×640] 接口恢复后在手机上重试成功",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[360×640] 删除需二次确认，确认提示可见；删除后列表剩 1 条",
+      "ok": true,
+      "detail": "{\"confirmToast\":{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[90,538,270,614],\"text\":\"再次点击确认删除：纪要、逐字稿和原音频都会删除\"},\"left\":1}"
+    },
+    {
+      "name": "[360×640] 设置错误（非本机地址）提示在弹窗之上完整可见",
+      "ok": true,
+      "detail": "{\"ok\":true,\"inside\":true,\"covered\":0,\"clipped\":false,\"rect\":[90,538,270,614],\"text\":\"本机服务只能是 localhost 或 127.0.0.1，音频不会发到其他机器\"}"
+    },
+    {
+      "name": "[360×640] 全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

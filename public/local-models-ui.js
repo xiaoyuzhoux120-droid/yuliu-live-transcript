@@ -178,12 +178,16 @@
             : t("连接中…", "Connecting…");
           const fill = list.querySelector(`[data-model="${CSS.escape(model.id)}"] .lm-progress i`);
           const status = list.querySelector(`[data-model="${CSS.escape(model.id)}"] .lm-state`);
-          if (fill) fill.style.width = `${Math.round(state.progress * 100)}%`;
+          if (fill) {
+            fill.style.width = `${Math.round(state.progress * 100)}%`;
+            fill.parentElement.setAttribute("aria-valuenow", String(Math.round(state.progress * 100))); // 读屏软件读的是这个值
+          }
           if (status) status.textContent = state.progressText;
         },
       });
       speechConfig.localHost = host;
       speechConfig.localModel = model.id; // 下载即选用，免得用户还要再点保存
+      if (typeof persistSettings === "function") persistSettings(); // 同时记住选择，刷新后仍是这个模型
       toast(t(`${model.name} 已下载，可离线使用（${device === "webgpu" ? "WebGPU 加速" : "CPU"}）`, `${model.name} downloaded and ready offline (${device === "webgpu" ? "WebGPU" : "CPU"})`));
     } catch (error) {
       // 失败原因留在模型行里（不只是一闪而过的提示），并给出“继续下载 / 换下载源”

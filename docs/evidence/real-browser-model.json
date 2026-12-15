@@ -1,0 +1,414 @@
+{
+  "date": "2026-12-15T05:14:53.398Z",
+  "environment": "Linux x86_64，4 核 CPU，无 GPU；Chromium（Playwright，WASM 单线程）；页面 https://live-transcript.test（真实 CSP）",
+  "model": "onnx-community/whisper-tiny",
+  "modelFiles": {
+    "onnx/encoder_model_quantized.onnx": 10087575,
+    "onnx/decoder_model_merged_quantized.onnx": 49883965,
+    "tokenizer.json": 6230813,
+    "config.json": 1187,
+    "generation_config.json": 3436,
+    "preprocessor_config.json": 315
+  },
+  "ortVersion": "1.31.0-dev.20260914-8d85527a0",
+  "steps": {
+    "download": {
+      "ms": 4548,
+      "samples": 6,
+      "firstStates": [
+        {
+          "ms": 0,
+          "state": "准备下载…",
+          "bar": "0",
+          "downloading": "onnx-community/whisper-tiny"
+        },
+        {
+          "ms": 159,
+          "state": "0% · 0.1 MB / 36.0 MB",
+          "bar": "0",
+          "downloading": "onnx-community/whisper-tiny"
+        },
+        {
+          "ms": 1415,
+          "state": "44% · 15.8 MB / 36.0 MB",
+          "bar": "44",
+          "downloading": "onnx-community/whisper-tiny"
+        },
+        {
+          "ms": 1570,
+          "state": "99% · 63.4 MB / 63.4 MB",
+          "bar": "99",
+          "downloading": "onnx-community/whisper-tiny"
+        }
+      ],
+      "lastStates": [
+        {
+          "ms": 1570,
+          "state": "99% · 63.4 MB / 63.4 MB",
+          "bar": "99",
+          "downloading": "onnx-community/whisper-tiny"
+        },
+        {
+          "ms": 1726,
+          "state": "100% · 63.4 MB / 63.4 MB",
+          "bar": "100",
+          "downloading": "onnx-community/whisper-tiny"
+        },
+        {
+          "ms": 4491,
+          "state": "已下载",
+          "bar": null,
+          "downloading": ""
+        }
+      ],
+      "cached": {
+        "id": "onnx-community/whisper-tiny",
+        "files": 7,
+        "bytes": 66488312
+      },
+      "hfRequests": 13,
+      "hfRangeProbes": 6,
+      "hfPaths": [
+        "/onnx-community/whisper-tiny/resolve/main/config.json",
+        "/onnx-community/whisper-tiny/resolve/main/tokenizer_config.json",
+        "/onnx-community/whisper-tiny/resolve/main/preprocessor_config.json",
+        "/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx",
+        "/onnx-community/whisper-tiny/resolve/main/onnx/decoder_model_merged_quantized.onnx",
+        "/onnx-community/whisper-tiny/resolve/main/generation_config.json",
+        "/onnx-community/whisper-tiny/resolve/main/tokenizer.json",
+        "/onnx-community/whisper-tiny/resolve/main/preprocessor_config.json",
+        "/onnx-community/whisper-tiny/resolve/main/tokenizer.json",
+        "/onnx-community/whisper-tiny/resolve/main/tokenizer_config.json",
+        "/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx",
+        "/onnx-community/whisper-tiny/resolve/main/onnx/decoder_model_merged_quantized.onnx",
+        "/onnx-community/whisper-tiny/resolve/main/generation_config.json"
+      ],
+      "cdnRequests": 1,
+      "percents": [
+        0,
+        44,
+        99,
+        100
+      ]
+    },
+    "transcribe": {
+      "text": "And so my fellow Americans. And not! What your country can do for you? And what you can do for your country.",
+      "metric": "WER",
+      "rate": 0.09090909090909091,
+      "inferenceMs": [
+        1799,
+        1676,
+        1752,
+        1841
+      ],
+      "engine": "local"
+    },
+    "offline": {
+      "text": "And so my fellow American And not! What you are country can do for you. And what you can do for your country.",
+      "metric": "WER",
+      "rate": 0.22727272727272727,
+      "inferenceMs": [
+        1811,
+        1696,
+        1927,
+        1872
+      ],
+      "engine": "local"
+    },
+    "progress": {
+      "samples": 42,
+      "first": [
+        {
+          "text": "准备下载…",
+          "bar": 0
+        },
+        {
+          "text": "0% · 0.1 MB / 36.0 MB",
+          "bar": 0
+        },
+        {
+          "text": "1% · 0.6 MB / 63.4 MB",
+          "bar": 1
+        },
+        {
+          "text": "2% · 1.1 MB / 63.4 MB",
+          "bar": 2
+        }
+      ],
+      "last": [
+        {
+          "text": "28% · 17.9 MB / 63.4 MB",
+          "bar": 28
+        },
+        {
+          "text": "29% · 18.2 MB / 63.4 MB",
+          "bar": 29
+        },
+        {
+          "text": "30% · 18.9 MB / 63.4 MB",
+          "bar": 30
+        }
+      ],
+      "error": "",
+      "mirror": [
+        {
+          "at": 1797311768284,
+          "path": "config.json",
+          "status": 200,
+          "sent": 1187
+        },
+        {
+          "at": 1797311768293,
+          "path": "tokenizer_config.json",
+          "status": 206,
+          "sent": 1,
+          "range": true
+        },
+        {
+          "at": 1797311768334,
+          "path": "preprocessor_config.json",
+          "status": 206,
+          "sent": 1,
+          "range": true
+        },
+        {
+          "at": 1797311768340,
+          "path": "onnx/encoder_model_quantized.onnx",
+          "status": 206,
+          "sent": 1,
+          "range": true
+        },
+        {
+          "at": 1797311768342,
+          "path": "onnx/decoder_model_merged_quantized.onnx",
+          "status": 206,
+          "sent": 1,
+          "range": true
+        },
+        {
+          "at": 1797311768345,
+          "path": "generation_config.json",
+          "status": 206,
+          "sent": 1,
+          "range": true
+        }
+      ],
+      "console": [
+        "warning: No language specified - defaulting to English (en).",
+        "worker warning: No language specified - defaulting to English (en).",
+        "warning: No language specified - defaulting to English (en).",
+        "worker warning: No language specified - defaulting to English (en).",
+        "warning: No language specified - defaulting to English (en).",
+        "warning: No available adapters."
+      ]
+    },
+    "cancel": {
+      "atCancel": "30% · 18.9 MB / 63.4 MB",
+      "state": "已取消",
+      "error": "已取消下载。已下载完的文件会保留，可点“继续下载”接着下",
+      "cached": {
+        "id": "onnx-community/whisper-tiny",
+        "files": 5,
+        "bytes": 6516772
+      },
+      "toast": "已取消下载，已下完的文件会保留"
+    },
+    "resume": {
+      "button": "继续下载",
+      "requested": [
+        "onnx/encoder_model_quantized.onnx",
+        "onnx/decoder_model_merged_quantized.onnx"
+      ],
+      "cached": {
+        "id": "onnx-community/whisper-tiny",
+        "files": 7,
+        "bytes": 66488312
+      },
+      "state": "已下载"
+    },
+    "failure": {
+      "attempts": 1,
+      "state": "下载失败",
+      "error": "下载失败：连不上模型下载源。检查网络，或换下载源（国内建议 HF-Mirror）后重试改用 Hugging Face 重试",
+      "toast": "下载失败：连不上模型下载源。检查网络，或换下载源（国内建议 HF-Mirror）后重试",
+      "mirror": [
+        {
+          "path": "config.json",
+          "status": 200,
+          "sent": 1187
+        },
+        {
+          "path": "tokenizer_config.json",
+          "status": 206,
+          "sent": 1
+        },
+        {
+          "path": "preprocessor_config.json",
+          "status": 206,
+          "sent": 1
+        },
+        {
+          "path": "onnx/encoder_model_quantized.onnx",
+          "status": 206,
+          "sent": 1
+        },
+        {
+          "path": "onnx/decoder_model_merged_quantized.onnx",
+          "status": 206,
+          "sent": 1
+        },
+        {
+          "path": "generation_config.json",
+          "status": 206,
+          "sent": 1
+        },
+        {
+          "path": "tokenizer.json",
+          "status": 206,
+          "sent": 1
+        },
+        {
+          "path": "preprocessor_config.json",
+          "status": 200,
+          "sent": 315
+        },
+        {
+          "path": "tokenizer.json",
+          "status": 200,
+          "sent": 6230813
+        },
+        {
+          "path": "tokenizer_config.json",
+          "status": 200,
+          "sent": 281021
+        },
+        {
+          "path": "onnx/encoder_model_quantized.onnx",
+          "status": 200,
+          "sent": 10087575
+        },
+        {
+          "path": "onnx/decoder_model_merged_quantized.onnx",
+          "status": "dropped",
+          "sent": 8388608
+        },
+        {
+          "path": "generation_config.json",
+          "status": 200,
+          "sent": 3436
+        }
+      ]
+    },
+    "retry": {
+      "button": "继续下载",
+      "state": "已下载",
+      "cached": {
+        "id": "onnx-community/whisper-tiny",
+        "files": 7,
+        "bytes": 66488312
+      },
+      "requested": [
+        "onnx/decoder_model_merged_quantized.onnx"
+      ]
+    },
+    "afterRetry": {
+      "text": "And so my fellow Americans. And not! What your country can do for you? And what you can do for your country.",
+      "metric": "WER",
+      "rate": 0.09090909090909091,
+      "inferenceMs": [
+        1761,
+        1790,
+        1888,
+        1862
+      ],
+      "engine": "local"
+    }
+  },
+  "checks": [
+    {
+      "name": "初始状态：未下载，缓存为空",
+      "ok": true,
+      "detail": "未下载"
+    },
+    {
+      "name": "下载完成：行状态“已下载”，文件进入 Cache Storage",
+      "ok": true,
+      "detail": "{\"state\":\"已下载\",\"cached\":{\"id\":\"onnx-community/whisper-tiny\",\"files\":7,\"bytes\":66488312}}"
+    },
+    {
+      "name": "请求走 HF 的 resolve/main 路径，运行时 .wasm 走 jsDelivr 同版本",
+      "ok": true,
+      "detail": "{\"hf\":[\"/onnx-community/whisper-tiny/resolve/main/config.json\",\"/onnx-community/whisper-tiny/resolve/main/tokenizer_config.json\",\"/onnx-community/whisper-tiny/resolve/main/preprocessor_config.json\",\"/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx\",\"/onnx-community/whisper-tiny/resolve/main/onnx/decoder_model_merged_quantized.onnx\",\"/onnx-community/whisper-tiny/resolve/main/generation_config.json\",\"/onnx-community/whisper-tiny/resolve/main/tokenizer.json\",\"/onnx-community/whisper-tiny/resolve/main/preprocessor_config.json\"],\"cdn\":[\"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/ort-wasm-simd-threaded.wasm\"]}"
+    },
+    {
+      "name": "存储说明更新为实际占用",
+      "ok": true,
+      "detail": "模型共占用 63.4 MB，浏览器可用空间约 10.00 GB"
+    },
+    {
+      "name": "用浏览器内模型真实识别英文片段（WER ≤ 25%；tiny 受分段影响在 9–18% 之间波动），全程未走云端/本机服务",
+      "ok": true,
+      "detail": "{\"text\":\"And so my fellow Americans. And not! What your country can do for you? And what you can do for your country.\",\"metric\":\"WER\",\"rate\":0.09090909090909091,\"inferenceMs\":[1799,1676,1752,1841],\"engine\":\"local\"}"
+    },
+    {
+      "name": "断网刷新后仍从缓存载入模型并识别（离线可用）",
+      "ok": true,
+      "detail": "{\"text\":\"And so my fellow American And not! What you are country can do for you. And what you can do for your country.\",\"metric\":\"WER\",\"rate\":0.22727272727272727,\"inferenceMs\":[1811,1696,1927,1872],\"engine\":\"local\",\"networkAttempts\":0}"
+    },
+    {
+      "name": "删除后缓存清空，行状态回到“未下载”，提示释放的空间",
+      "ok": true,
+      "detail": "{\"cached\":{\"files\":0,\"bytes\":0},\"toast\":\"已删除 Whisper Tiny，释放 63.4 MB\"}"
+    },
+    {
+      "name": "下载过程显示百分比、已下载/总大小，进度条单调上升",
+      "ok": true,
+      "detail": "{\"samples\":42,\"first\":[{\"text\":\"准备下载…\",\"bar\":0},{\"text\":\"0% · 0.1 MB / 36.0 MB\",\"bar\":0},{\"text\":\"1% · 0.6 MB / 63.4 MB\",\"bar\":1},{\"text\":\"2% · 1.1 MB / 63.4 MB\",\"bar\":2}],\"last\":[{\"text\":\"28% · 17.9 MB / 63.4 MB\",\"bar\":28},{\"text\":\"29% · 18.2 MB / 63.4 MB\",\"bar\":29},{\"text\":\"30% · 18.9 MB / 63.4 MB\",\"bar\":30}],\"error\":\"\",\"mirror\":[{\"at\":1797311768284,\"path\":\"config.json\",\"status\":200,\"sent\":1187},{\"at\":1797311768293,\"path\":\"tokenizer_config.json\",\"status\":206,\"sent\":1,\"range\":true},{\"at\":1797311768334,\"path\":\"preprocessor_config.json\",\"status\":206,\"sent\":1,\"range\":true},{\"at\":1797311768340,\"path\":\"onnx/encoder_model_quantized.onnx\",\"status\":206,\"sent\":1,\"range\":true},{\"at\":1797311768342,\"path\":\"onnx/decoder_model_merged_quantized.onnx\",\"status\":206,\"sent\":1,\"range\":true},{\"at\":1797311768345,\"path\":\"generation_config.json\",\"status\":206,\"sent\":1,\"range\":true}],\"console\":[\"warning: No language specified - defaulting to English (en).\",\"worker warning: No language specified - defaulting to English (en).\",\"warning: No language specified - defaulting to English (en).\",\"worker warning: No language specified - defaulting to English (en).\",\"warning: No language specified - defaulting to English (en).\",\"warning: No available adapters.\"]}"
+    },
+    {
+      "name": "取消：立即停止，行内说明“已取消”，大文件没有半截写入缓存",
+      "ok": true,
+      "detail": "{\"atCancel\":\"30% · 18.9 MB / 63.4 MB\",\"state\":\"已取消\",\"error\":\"已取消下载。已下载完的文件会保留，可点“继续下载”接着下\",\"cached\":{\"id\":\"onnx-community/whisper-tiny\",\"files\":5,\"bytes\":6516772},\"toast\":\"已取消下载，已下完的文件会保留\"}"
+    },
+    {
+      "name": "取消后不再继续向下载源请求",
+      "ok": true,
+      "detail": "[{\"at\":1797311768421,\"path\":\"onnx/encoder_model_quantized.onnx\",\"status\":200,\"sent\":6750208},{\"at\":1797311768421,\"path\":\"onnx/decoder_model_merged_quantized.onnx\",\"status\":200,\"sent\":6684672},{\"at\":1797311768422,\"path\":\"generation_config.json\",\"status\":200,\"sent\":3436}]"
+    },
+    {
+      "name": "继续下载完成；已缓存的小文件不重复下载",
+      "ok": true,
+      "detail": "{\"button\":\"继续下载\",\"requested\":[\"onnx/encoder_model_quantized.onnx\",\"onnx/decoder_model_merged_quantized.onnx\"],\"cached\":{\"id\":\"onnx-community/whisper-tiny\",\"files\":7,\"bytes\":66488312},\"state\":\"已下载\"}"
+    },
+    {
+      "name": "连接中途断开：行内显示“下载失败”和原因，给出重试/换源",
+      "ok": true,
+      "detail": "{\"attempts\":1,\"state\":\"下载失败\",\"error\":\"下载失败：连不上模型下载源。检查网络，或换下载源（国内建议 HF-Mirror）后重试改用 Hugging Face 重试\",\"toast\":\"下载失败：连不上模型下载源。检查网络，或换下载源（国内建议 HF-Mirror）后重试\",\"mirror\":[{\"path\":\"config.json\",\"status\":200,\"sent\":1187},{\"path\":\"tokenizer_config.json\",\"status\":206,\"sent\":1},{\"path\":\"preprocessor_config.json\",\"status\":206,\"sent\":1},{\"path\":\"onnx/encoder_model_quantized.onnx\",\"status\":206,\"sent\":1},{\"path\":\"onnx/decoder_model_merged_quantized.onnx\",\"status\":206,\"sent\":1},{\"path\":\"generation_config.json\",\"status\":206,\"sent\":1},{\"path\":\"tokenizer.json\",\"status\":206,\"sent\":1},{\"path\":\"preprocessor_config.json\",\"status\":200,\"sent\":315},{\"path\":\"tokenizer.json\",\"status\":200,\"sent\":6230813},{\"path\":\"tokenizer_config.json\",\"status\":200,\"sent\":281021},{\"path\":\"onnx/encoder_model_quantized.onnx\",\"status\":200,\"sent\":10087575},{\"path\":\"onnx/decoder_model_merged_quantized.onnx\",\"status\":\"dropped\",\"sent\":8388608},{\"path\":\"generation_config.json\",\"status\":200,\"sent\":3436}]}"
+    },
+    {
+      "name": "重试后下载完成，错误提示消失",
+      "ok": true,
+      "detail": "{\"button\":\"继续下载\",\"state\":\"已下载\",\"cached\":{\"id\":\"onnx-community/whisper-tiny\",\"files\":7,\"bytes\":66488312},\"requested\":[\"onnx/decoder_model_merged_quantized.onnx\"]}"
+    },
+    {
+      "name": "重试下载的模型完整可用（识别结果正确）",
+      "ok": true,
+      "detail": "{\"text\":\"And so my fellow Americans. And not! What your country can do for you? And what you can do for your country.\",\"metric\":\"WER\",\"rate\":0.09090909090909091,\"inferenceMs\":[1761,1790,1888,1862],\"engine\":\"local\"}"
+    },
+    {
+      "name": "收尾删除后缓存为 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全程无页面错误或 CSP 违规",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "没有访问其它外部地址",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

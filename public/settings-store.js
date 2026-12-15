@@ -25,6 +25,9 @@
   const SPEECH_MODES = ["auto", "browser", "cloud", "local", "localserver"];
   const SPEECH_PROVIDERS = ["openai", "groq"];
   const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+  // 浏览器内模型的下载源只能是这两个（与 local-asr.js 的 MODEL_HOSTS 一致）；模型 id 形如 onnx-community/whisper-base
+  const MODEL_HOSTS = ["https://huggingface.co/", "https://hf-mirror.com/"];
+  const MODEL_ID = /^[A-Za-z0-9_.-]{1,80}\/[A-Za-z0-9_.-]{1,80}$/;
 
   // 查询参数名 / 片段里出现这些词就视为带认证信息（api_key、access_token、X-Amz-Signature、sig、auth…）
   const CREDENTIAL_PARAM = /(key|token|secret|auth|sig|signature|passw|pwd|session|credential|bearer|cookie|jwt|apikey)/i;
@@ -102,9 +105,14 @@
     name("speech", "model", speech.model);
     url("speech", "serverUrl", speech.serverUrl, { loopbackOnly: true });
     name("speech", "serverModel", speech.serverModel);
+    if (speech.localModel !== undefined && speech.localModel !== null && speech.localModel !== "") {
+      if (MODEL_ID.test(String(speech.localModel)) && !SECRET_LIKE.test(String(speech.localModel))) out.speech.localModel = String(speech.localModel);
+      else dropped.push({ field: "speech.localModel", reason: "bad-model-id" });
+    }
+    pick("speech", "localHost", speech.localHost, MODEL_HOSTS);
 
     // 白名单之外的字段（尤其是 key / apiKey / token）只记录“已丢弃”，不保留值
-    const known = { text: ["provider", "endpoint", "model", "mode", "summaryModel"], speech: ["mode", "provider", "model", "serverUrl", "serverModel"] };
+    const known = { text: ["provider", "endpoint", "model", "mode", "summaryModel"], speech: ["mode", "provider", "model", "serverUrl", "serverModel", "localModel", "localHost"] };
     for (const [group, values] of [["text", text], ["speech", speech]]) {
       for (const field of Object.keys(values)) if (!known[group].includes(field)) dropped.push({ field: `${group}.${field}`, reason: /key|token|secret|auth|pass/i.test(field) ? "secret-field" : "unknown-field" });
     }

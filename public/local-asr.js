@@ -96,9 +96,12 @@
   /**
    * 汇总多文件下载进度。transformers.js 对每个文件发 initiate / progress / done 事件，
    * 这里按文件累计 loaded/total，得到总进度（0–1）。未知 total 的文件不计入分母。
+   * 小的配置文件先下完、大的 .onnx 还没开始时，按已知文件算会先显示 25% 再掉回 1%（2026-12-15 实测）。
+   * 所以分母至少取模型的预估大小 expectedBytes，并且显示的进度只增不减；全部文件下完才到 100%。
    */
-  function createProgressTracker() {
+  function createProgressTracker({ expectedBytes = 0 } = {}) {
     const files = new Map();
+    let shown = 0;
     return {
       update(event) {
         if (!event || !event.file) return this.snapshot();
@@ -122,7 +125,11 @@
           total += entry.total;
           if (entry.done) done += 1;
         }
-        return { loaded, total, ratio: total ? Math.min(1, loaded / total) : 0, files: files.size, done };
+        const allDone = files.size > 0 && done >= files.size && loaded >= expectedBytes * 0.5;
+        const denominator = Math.max(total, expectedBytes);
+        const ratio = allDone ? 1 : denominator ? Math.min(0.99, loaded / denominator) : 0;
+        shown = Math.max(shown, ratio);
+        return { loaded, total: denominator, ratio: shown, files: files.size, done };
       },
     };
   }
@@ -470,7 +477,7 @@
       const gpu = await hasWebGPU();
       if (model.webgpuOnly && !gpu) throw new Error("这个模型需要 WebGPU，当前浏览器或显卡不支持，请选择 Small 或更小的模型");
       const device = gpu ? "webgpu" : "wasm";
-      const tracker = createProgressTracker();
+      const tracker = createProgressTracker({ expectedBytes: (model.approxMB || 0) * 1024 * 1024 * 0.9 });
       this.modelId = "";
       // 卡住检测：只在还有文件没下完时计时（文件都下完后，载入大模型可能要几十秒且没有进度事件，不算卡住）
       let stallTimer = null;
